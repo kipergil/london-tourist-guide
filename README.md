@@ -4,7 +4,7 @@ A personalised, thematic London guide for first-time visitors staying **4–6 da
 Answer 9 quick questions and get:
 
 - **Itinerary**: one neighbourhood per day, stops ordered by the shortest walking route, with times, a lunch break, an evening plan (a West End show or a night walk) and the seasonal events happening that day.
-- **Explore**: 85 curated places (landmarks, museums, parks, viewpoints, architecture, shopping, vintage, food markets, theatres), sorted by how well each matches your answers.
+- **Explore**: 90 curated places (landmarks, museums, parks, viewpoints, architecture, shopping, vintage, food markets, theatres), sorted by how well each matches your answers.
 - **Walks**: 9 classic walking routes drawn on the map.
 - **Events**: seasonal events during your dates (Christmas markets, Trooping the Colour, the Proms, Notting Hill Carnival…).
 
