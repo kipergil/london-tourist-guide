@@ -27,6 +27,7 @@ const CATEGORIES = {
   vintage:  { label: "Vintage",       color: "#a0522d" },
   market:   { label: "Food markets",  color: "#c9a100" },
   theatre:  { label: "Theatres",      color: "#1f6fd1" },
+  daytrip:  { label: "Day trips",     color: "#0f766e" },
 };
 
 const CLUSTERS = {
@@ -282,6 +283,26 @@ const PLACES = [
     desc: "UNESCO botanic gardens with the Victorian Palm House and treetop walkway.", tip: "Get there on the District line or by boat from Westminster (summer)." },
   { id: "richmond", name: "Richmond Hill & Riverside", cat: "view", area: "kew", lat: 51.4560, lng: -0.2990, indoor: false, dur: 1.5, cost: 0, themes: ["views", "green", "hidden"],
     desc: "The only view in England protected by an Act of Parliament.", tip: "Richmond Park's deer herds are a short walk further." },
+];
+
+/* Day trips out of London, used on stays of 7+ days. dur = hours on site. */
+const DAY_TRIPS = [
+  { id: "windsor", name: "Windsor Castle", cat: "daytrip", area: "daytrip", lat: 51.4839, lng: -0.6044, indoor: "mix", dur: 5, cost: 3, themes: ["royal", "arch"], family: true, days: [0,1,4,5,6],
+    from: "Paddington (change at Slough) or Waterloo", travel: 60, desc: "The oldest occupied castle in the world and a royal home for 900 years.", tip: "Usually closed Tuesdays and Wednesdays outside summer; the guard changes at 11:00 on set days.", lunch: "Pubs and cafés on Peascod Street, or by the river in Eton." },
+  { id: "hamptoncourt", name: "Hampton Court Palace", cat: "daytrip", area: "daytrip", lat: 51.4036, lng: -0.3378, indoor: "mix", dur: 5, cost: 3, themes: ["royal", "green", "arch"], family: true,
+    from: "Waterloo", travel: 40, desc: "Henry VIII's Tudor palace with Baroque state rooms, a famous maze and riverside gardens.", tip: "Take the train out and, in summer, a boat back along the Thames.", lunch: "The palace's Tiltyard Café, or pubs by Hampton Court Bridge." },
+  { id: "oxford", name: "Oxford", cat: "daytrip", area: "daytrip", lat: 51.7520, lng: -1.2577, indoor: "mix", dur: 6, cost: 1, themes: ["arch", "art", "hidden"],
+    from: "Paddington or Marylebone", travel: 60, desc: "Dreaming spires, college quads, the Bodleian Library and the free Ashmolean Museum.", tip: "Many colleges charge entry and close for exams in spring; climb the Carfax Tower for views.", lunch: "The Covered Market, or the Turf Tavern hidden down an alley." },
+  { id: "cambridge", name: "Cambridge", cat: "daytrip", area: "daytrip", lat: 52.2043, lng: 0.1149, indoor: "mix", dur: 6, cost: 1, themes: ["arch", "green", "art"],
+    from: "King's Cross", travel: 50, desc: "King's College Chapel, punting on the Backs and the free Fitzwilliam Museum.", tip: "Book a punt tour or hire your own; King's College Chapel has limited hours on Sundays.", lunch: "Market Square stalls, or the Eagle pub where DNA's structure was announced." },
+  { id: "bath", name: "Bath", cat: "daytrip", area: "daytrip", lat: 51.3811, lng: -2.3590, indoor: "mix", dur: 6, cost: 2, themes: ["arch", "royal", "food"],
+    from: "Paddington", travel: 85, desc: "Roman Baths, honey-coloured Georgian crescents and a rooftop thermal spa.", tip: "Book the Roman Baths for early morning; buy an off-peak return to save money.", lunch: "Sally Lunn's buns, or the Guildhall Market." },
+  { id: "brighton", name: "Brighton", cat: "daytrip", area: "daytrip", lat: 50.8225, lng: -0.1372, indoor: false, dur: 6, cost: 1, themes: ["views", "shop", "vintage", "food"],
+    from: "Victoria or London Bridge", travel: 60, desc: "Seaside pier, the Royal Pavilion and the vintage shops of the North Laine.", tip: "The North Laine is best on Saturdays; walk the seafront to the i360 tower.", lunch: "Fish and chips on the seafront, or North Laine cafés." },
+  { id: "canterbury", name: "Canterbury", cat: "daytrip", area: "daytrip", lat: 51.2802, lng: 1.0789, indoor: "mix", dur: 5, cost: 2, themes: ["arch", "royal", "hidden"],
+    from: "St Pancras (high-speed)", travel: 55, desc: "A medieval walled city around England's mother cathedral.", tip: "Take a short river tour on the Stour; the cathedral has reduced visiting hours on Sundays.", lunch: "Timber-framed cafés and pubs along the High Street." },
+  { id: "stonehenge", name: "Stonehenge and Salisbury", cat: "daytrip", area: "daytrip", lat: 51.1789, lng: -1.8262, indoor: false, dur: 6, cost: 3, themes: ["royal", "views"],
+    from: "Waterloo to Salisbury, then the tour bus", travel: 90, desc: "The prehistoric stone circle, plus Salisbury Cathedral and its Magna Carta.", tip: "Book timed Stonehenge tickets; a coach tour from London is simpler if you're short on time.", lunch: "Salisbury's Market Place, or the Haunch of Venison pub." },
 ];
 
 const WALKS = [

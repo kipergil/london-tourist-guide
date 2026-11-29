@@ -1,6 +1,6 @@
 # London Trip Planner
 
-A personalised, thematic London guide for first-time visitors staying **4–6 days**.
+A personalised, thematic London guide for first-time visitors staying **1 to 30 days**.
 Live at **https://london-tourist-guide.vercel.app**
 
 Answer 9 quick questions in a step-by-step wizard and get:
@@ -9,6 +9,9 @@ Answer 9 quick questions in a step-by-step wizard and get:
 - **Explore**: 90 hand-picked places (landmarks, museums, parks, viewpoints, architecture, shopping, vintage, food markets, theatres), sorted by how well each matches your answers.
 - **Walks**: 9 classic walking routes drawn on the map.
 - **Events**: seasonal events during your dates.
+- **Long stays**: from 7 days, day trips out of London (Windsor, Hampton Court, Oxford, Cambridge, Bath, Brighton, Canterbury, Stonehenge) are spread through the stay. From 12 days there's a free day each week, and once every place has been seen, the remaining days become free days with ideas.
+
+New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app under the **?** button.
 
 ### Features
 
@@ -33,7 +36,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `PROMPT.md` | The generic, reusable prompt for generating this kind of app for any city |
 | `index.html` | Page shell |
 | `js/data.js` | Curated places, neighbourhoods, walking routes, events |
-| `js/engine.js` | Scoring and itinerary planner (no DOM) |
+| `js/engine.js` | Scoring and itinerary planner (no DOM), for stays of 1–30 days |
 | `js/app.js` | Wizard, saved trips, results, map, location, offline download |
 | `js/basemap.js` | Simplified base map (the Thames and parks) for the shareable single-file build |
 | `css/styles.css` | Styles (light/dark, phone layout, print) |
@@ -44,7 +47,8 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 1. Each place is scored on whether it's a must-see, how many of your themes it matches, family-friendliness, budget, and indoor vs outdoor preference.
 2. Each neighbourhood is scored by its 5 best places. The planner tries every way of assigning neighbourhoods to your dates, skipping places closed on that weekday. It favours plans that cover all your themes and that hit special days, such as Portobello on Saturday or Columbia Road on Sunday.
-3. Each day is filled up to your pace's hour budget, topped up from neighbouring areas, and ordered by shortest route.
+3. For 1–6 days the planner tries every ordering of the best neighbourhoods. For 7–30 days it plans one day at a time and lets a neighbourhood come back for places not yet seen, so long stays don't repeat anything.
+4. Each day is filled up to your pace's hour budget, topped up from neighbouring areas, and ordered by shortest route.
 
 ## Shareable single-file version
 

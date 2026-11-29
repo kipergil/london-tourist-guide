@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>London Trip Planner</title>
-  <meta name="description" content="A personalised London guide for first-time visitors: answer a few questions and get a day-by-day route on a map. Works offline.">
+  <meta name="description" content="A personalised London guide for first-time visitors staying 1 to 30 days: answer a few questions and get a day-by-day route on a map. Works offline.">
   <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +25,7 @@
       <span class="logo" aria-hidden="true"></span><span class="brand-text">London Trip Planner</span>
     </button>
     <div class="appbar-actions">
+      <button class="icon-btn" id="helpBtn" aria-label="How to use" title="How to use"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
       <button class="btn ghost" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="hide-xs">Saved</span><span class="count" id="savedCount" hidden>0</span></button>
       <button class="btn primary" id="newBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="hide-xs"> plan</span></span></button>
     </div>

@@ -827,6 +827,42 @@ a { color: var(--accent); }
 .review-row dd { margin: 0; font-weight: 600; grid-row: 2; }
 .review-row .link-btn { grid-row: 1 / 3; grid-column: 2; align-self: center; padding: 8px; }
 
+/* days stepper */
+.days-pick { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.step-btn { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); font-size: 26px; line-height: 1; display: grid; place-items: center; }
+.step-btn:hover:not(:disabled) { border-color: var(--ink); }
+.step-btn:disabled { opacity: .35; cursor: default; }
+#daysOut { min-width: 120px; display: flex; flex-direction: column; align-items: center; }
+#daysOut b { font-family: var(--display); font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+#daysOut span { color: var(--muted); font-weight: 600; }
+#daysRange { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
+.range-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: -12px; }
+.quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.quick-btn { min-width: 44px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.quick-btn:hover { border-color: var(--ink); }
+.quick-btn.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* free-day ideas */
+.ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ideas li { display: grid; grid-template-columns: 20px 1fr; gap: 12px; font-size: 15px; }
+.ideas .ic { color: var(--ev-fg); margin-top: 2px; }
+
+/* how-to-use guide */
+.guide { display: flex; flex-direction: column; gap: 24px; }
+.guide h1 { font-size: clamp(28px, 4.5vw, 38px); }
+.guide-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.guide-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; }
+.g-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.g-ic .ic { width: 20px; height: 20px; }
+.guide-steps h2 { font-family: var(--font); font-size: 17px; letter-spacing: 0; margin: 2px 0 4px; }
+.g-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.guide-steps p { color: var(--muted); max-width: 62ch; }
+.guide-steps p b, .guide-tips b { color: var(--ink); }
+.guide-tips { padding: 16px 20px; border-radius: var(--r); background: var(--surface-2); }
+.guide-tips h2 { font-family: var(--font); font-size: 15px; letter-spacing: 0; margin-bottom: 8px; }
+.guide-tips ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+
 /* ───── results ───── */
 .results { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; height: calc(100dvh - var(--appbar) - env(safe-area-inset-top, 0px)); }
 .pane { overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 32px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -843,7 +879,7 @@ a { color: var(--accent); }
 .tab-body { display: flex; flex-direction: column; gap: 16px; }
 
 /* day selector */
-.daybar { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: 0 -2px; }
+.daybar { scroll-margin-top: 64px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: 0 -2px; }
 .daychip { flex: 1 0 72px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--surface); text-align: left; }
 .daychip:hover { border-color: var(--ink); }
 .dc-num { font-size: 12px; font-weight: 700; color: var(--c); text-transform: uppercase; letter-spacing: .05em; }
@@ -988,6 +1024,7 @@ button.pitem:hover { background: var(--surface); }
   .mobile-switch button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font-weight: 600; color: var(--muted); }
   .mobile-switch button.on { background: var(--ink); color: var(--bg); }
   .only-mobile { display: inline-flex; }
+  .daybar { scroll-margin-top: calc(var(--appbar) + env(safe-area-inset-top, 0px) + 60px); }
   .leaflet-control-attribution { font-size: 10px; line-height: 1.3; }
   .toast { bottom: calc(var(--switch) + 16px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -1000,6 +1037,10 @@ button.pitem:hover { background: var(--surface); }
   .chip-grid { grid-template-columns: 1fr 1fr; }
   .pick { padding: 12px; font-size: 14px; }
   .hide-xs { display: none; }
+  .appbar-actions { gap: 2px; }
+  #daysOut b { font-size: 48px; }
+  .guide-steps li { grid-template-columns: 36px 1fr; gap: 12px; }
+  .g-ic { width: 36px; height: 36px; border-radius: 10px; }
   .brand { font-size: 16px; }
   .day { padding: 16px; border-radius: var(--r); }
   .timeline::before { left: 55px; }
@@ -1025,6 +1066,7 @@ button.pitem:hover { background: var(--surface); }
       <span class="logo" aria-hidden="true"></span><span class="brand-text">London Trip Planner</span>
     </button>
     <div class="appbar-actions">
+      <button class="icon-btn" id="helpBtn" aria-label="How to use" title="How to use"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
       <button class="btn ghost" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="hide-xs">Saved</span><span class="count" id="savedCount" hidden>0</span></button>
       <button class="btn primary" id="newBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="hide-xs"> plan</span></span></button>
     </div>
@@ -1105,6 +1147,7 @@ const CATEGORIES = {
   vintage:  { label: "Vintage",       color: "#a0522d" },
   market:   { label: "Food markets",  color: "#c9a100" },
   theatre:  { label: "Theatres",      color: "#1f6fd1" },
+  daytrip:  { label: "Day trips",     color: "#0f766e" },
 };
 
 const CLUSTERS = {
@@ -1362,6 +1405,26 @@ const PLACES = [
     desc: "The only view in England protected by an Act of Parliament.", tip: "Richmond Park's deer herds are a short walk further." },
 ];
 
+/* Day trips out of London, used on stays of 7+ days. dur = hours on site. */
+const DAY_TRIPS = [
+  { id: "windsor", name: "Windsor Castle", cat: "daytrip", area: "daytrip", lat: 51.4839, lng: -0.6044, indoor: "mix", dur: 5, cost: 3, themes: ["royal", "arch"], family: true, days: [0,1,4,5,6],
+    from: "Paddington (change at Slough) or Waterloo", travel: 60, desc: "The oldest occupied castle in the world and a royal home for 900 years.", tip: "Usually closed Tuesdays and Wednesdays outside summer; the guard changes at 11:00 on set days.", lunch: "Pubs and cafés on Peascod Street, or by the river in Eton." },
+  { id: "hamptoncourt", name: "Hampton Court Palace", cat: "daytrip", area: "daytrip", lat: 51.4036, lng: -0.3378, indoor: "mix", dur: 5, cost: 3, themes: ["royal", "green", "arch"], family: true,
+    from: "Waterloo", travel: 40, desc: "Henry VIII's Tudor palace with Baroque state rooms, a famous maze and riverside gardens.", tip: "Take the train out and, in summer, a boat back along the Thames.", lunch: "The palace's Tiltyard Café, or pubs by Hampton Court Bridge." },
+  { id: "oxford", name: "Oxford", cat: "daytrip", area: "daytrip", lat: 51.7520, lng: -1.2577, indoor: "mix", dur: 6, cost: 1, themes: ["arch", "art", "hidden"],
+    from: "Paddington or Marylebone", travel: 60, desc: "Dreaming spires, college quads, the Bodleian Library and the free Ashmolean Museum.", tip: "Many colleges charge entry and close for exams in spring; climb the Carfax Tower for views.", lunch: "The Covered Market, or the Turf Tavern hidden down an alley." },
+  { id: "cambridge", name: "Cambridge", cat: "daytrip", area: "daytrip", lat: 52.2043, lng: 0.1149, indoor: "mix", dur: 6, cost: 1, themes: ["arch", "green", "art"],
+    from: "King's Cross", travel: 50, desc: "King's College Chapel, punting on the Backs and the free Fitzwilliam Museum.", tip: "Book a punt tour or hire your own; King's College Chapel has limited hours on Sundays.", lunch: "Market Square stalls, or the Eagle pub where DNA's structure was announced." },
+  { id: "bath", name: "Bath", cat: "daytrip", area: "daytrip", lat: 51.3811, lng: -2.3590, indoor: "mix", dur: 6, cost: 2, themes: ["arch", "royal", "food"],
+    from: "Paddington", travel: 85, desc: "Roman Baths, honey-coloured Georgian crescents and a rooftop thermal spa.", tip: "Book the Roman Baths for early morning; buy an off-peak return to save money.", lunch: "Sally Lunn's buns, or the Guildhall Market." },
+  { id: "brighton", name: "Brighton", cat: "daytrip", area: "daytrip", lat: 50.8225, lng: -0.1372, indoor: false, dur: 6, cost: 1, themes: ["views", "shop", "vintage", "food"],
+    from: "Victoria or London Bridge", travel: 60, desc: "Seaside pier, the Royal Pavilion and the vintage shops of the North Laine.", tip: "The North Laine is best on Saturdays; walk the seafront to the i360 tower.", lunch: "Fish and chips on the seafront, or North Laine cafés." },
+  { id: "canterbury", name: "Canterbury", cat: "daytrip", area: "daytrip", lat: 51.2802, lng: 1.0789, indoor: "mix", dur: 5, cost: 2, themes: ["arch", "royal", "hidden"],
+    from: "St Pancras (high-speed)", travel: 55, desc: "A medieval walled city around England's mother cathedral.", tip: "Take a short river tour on the Stour; the cathedral has reduced visiting hours on Sundays.", lunch: "Timber-framed cafés and pubs along the High Street." },
+  { id: "stonehenge", name: "Stonehenge and Salisbury", cat: "daytrip", area: "daytrip", lat: 51.1789, lng: -1.8262, indoor: false, dur: 6, cost: 3, themes: ["royal", "views"],
+    from: "Waterloo to Salisbury, then the tour bus", travel: 90, desc: "The prehistoric stone circle, plus Salisbury Cathedral and its Magna Carta.", tip: "Book timed Stonehenge tickets; a coach tour from London is simpler if you're short on time.", lunch: "Salisbury's Market Place, or the Haunch of Venison pub." },
+];
+
 const WALKS = [
   { id: "w-royal", name: "Royal Westminster", cluster: "westminster", km: 3, time: "1.5–2 h", themes: ["royal", "green", "views"],
     desc: "Palace to Parliament via the park, Horse Guards and the Abbey.",
@@ -1477,10 +1540,16 @@ const BASEMAP = {
 
 </script>
 <script>
-/* London Trip Planner — itinerary engine (pure functions, no DOM). */
+/* London Trip Planner — itinerary engine (pure functions, no DOM).
+ * Short stays (1–6 days): every ordering of the best neighbourhoods is tried.
+ * Longer stays (7–30 days): days are planned one at a time, neighbourhoods can be
+ * revisited for places not yet seen, day trips are spread through the stay, and
+ * any days left once everything is seen become free days with ideas. */
 const Engine = (() => {
   "use strict";
-  const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
+  const ALL = PLACES.concat(DAY_TRIPS);
+  const byId = Object.fromEntries(ALL.map((p) => [p.id, p]));
+  const MIN_DAYS = 1, MAX_DAYS = 30;
   const todayISO = () => {
     const d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -1488,9 +1557,7 @@ const Engine = (() => {
   };
   let answers = {};
 
-  // ───────────────────────── Helpers ─────────────────────────
-  const $ = (s, el = document) => el.querySelector(s);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // ───────────── helpers ─────────────
   const km = (a, b) => {
     const R = 6371, r = Math.PI / 180;
     const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
@@ -1501,6 +1568,7 @@ const Engine = (() => {
   const roundTo = (m, step = 15) => Math.ceil(m / step) * step;
   const parseDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
   const openOn = (p, wd) => !p.days || p.days.includes(wd);
+  const clampDays = (n) => Math.min(MAX_DAYS, Math.max(MIN_DAYS, Math.round(Number(n) || 5)));
 
   function travel(a, b) {
     const d = km(a, b);
@@ -1515,7 +1583,7 @@ const Engine = (() => {
     return f <= t ? md >= f && md <= t : md >= f || md <= t;
   }
 
-  // ───────────────────────── Scoring ─────────────────────────
+  // ───────────── scoring ─────────────
   function scorePlace(p) {
     const themes = answers.themes.length ? answers.themes : Object.keys(THEMES);
     const matches = p.themes.filter((t) => themes.includes(t));
@@ -1530,91 +1598,154 @@ const Engine = (() => {
     return { score: s, matches };
   }
 
-  // ───────────────────────── Itinerary engine ─────────────────────────
-  const PACE = { relaxed: { hours: 6, start: 10 * 60, maxStops: 5 }, balanced: { hours: 8, start: 9.5 * 60, maxStops: 6 }, packed: { hours: 10, start: 9 * 60, maxStops: 7 } };
+  // how many day trips a stay gets: none up to 6 days, then about one per 5 days
+  const tripCount = (n) => (n < 7 ? 0 : Math.min(DAY_TRIPS.length, Math.floor(n / 5)));
+
+  const PACE = {
+    relaxed: { hours: 6, start: 10 * 60, maxStops: 5 },
+    balanced: { hours: 8, start: 9.5 * 60, maxStops: 6 },
+    packed: { hours: 10, start: 9 * 60, maxStops: 7 },
+  };
 
   function buildPlanFor() {
-    const nDays = Number(answers.days);
+    const nDays = clampDays(answers.days);
     const start = parseDate(answers.start || todayISO());
     const dates = Array.from({ length: nDays }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+    const wds = dates.map((d) => d.getDay());
+    const pace = PACE[answers.pace] || PACE.balanced;
 
-    const scored = PLACES.map((p) => ({ ...p, ...scorePlace(p) }));
-    const sights = scored.filter((p) => p.cat !== "theatre" && p.score > 0);
+    const scored = ALL.map((p) => ({ ...p, ...scorePlace(p) }));
+    const cityAll = scored.filter((p) => p.cat !== "theatre" && p.cat !== "daytrip");
+    const liked = cityAll.filter((p) => p.score > 0);
+    const clusters = Object.keys(CLUSTERS);
+    const taken = new Set();
 
-    // value of a cluster on a given weekday
-    const clusterValue = (c, wd) => {
-      const ps = sights.filter((p) => p.area === c && openOn(p, wd)).sort((a, b) => b.score - a.score).slice(0, 5);
-      let v = ps.reduce((s, p) => s + p.score, 0);
-      ps.forEach((p) => { if (p.best === wd) v += 4; });
-      return v;
-    };
-    const baseValue = Object.fromEntries(Object.keys(CLUSTERS).map((c) => [c, Math.max(...[0, 1, 2, 3, 4, 5, 6].map((wd) => clusterValue(c, wd)))]));
-    const candidates = Object.keys(CLUSTERS).sort((a, b) => baseValue[b] - baseValue[a]).slice(0, Math.min(nDays + 2, 8));
-
-    // which picked themes each cluster can strongly satisfy (2+ good places)
-    const themeHits = Object.fromEntries(Object.keys(CLUSTERS).map((c) => {
+    // which picked themes a neighbourhood can strongly satisfy (2+ good places)
+    const themeHits = Object.fromEntries(clusters.map((c) => {
       const set = new Set();
-      for (const t of answers.themes) if (sights.filter((p) => p.area === c && p.themes.includes(t)).length >= 2) set.add(t);
+      for (const t of answers.themes) if (liked.filter((p) => p.area === c && p.themes.includes(t)).length >= 2) set.add(t);
       return [c, set];
     }));
-    // best assignment of clusters to dates (permutations of candidates)
-    for (const t of answers.themes) {
-      if (candidates.some((c) => themeHits[c].has(t))) continue;
-      const c = Object.keys(CLUSTERS).filter((c) => themeHits[c].has(t)).sort((a, b) => baseValue[b] - baseValue[a])[0];
-      if (c) candidates.push(c);
-    }
-    let best = null;
-    const wds = dates.map((d) => d.getDay());
-    const used = new Set();
-    const cur = [];
-    (function permute(i, val) {
-      if (i === nDays) {
-        let bonus = cur[0] === "westminster" ? 3 : 0;
-        // reward plans that cover every theme the visitor picked
-        for (const t of answers.themes) if (cur.some((c) => themeHits[c].has(t))) bonus += 8;
-        if (!best || val + bonus > best.val) best = { val: val + bonus, order: [...cur] };
-        return;
-      }
-      for (const c of candidates) {
-        if (used.has(c)) continue;
-        used.add(c); cur.push(c);
-        permute(i + 1, val + clusterValue(c, wds[i]));
-        used.delete(c); cur.pop();
-      }
-    })(0, 0);
 
-    const pace = PACE[answers.pace];
-    const taken = new Set();
-    const primaries = new Set(best.order);
+    // value of a neighbourhood on a weekday, counting only places not yet planned
+    const clusterValue = (c, wd, pool = liked) => {
+      const ps = pool.filter((p) => p.area === c && !taken.has(p.id) && openOn(p, wd)).sort((a, b) => b.score - a.score).slice(0, 5);
+      let v = ps.reduce((s, p) => s + Math.max(p.score, 1), 0);
+      ps.forEach((p) => { if (p.best === wd) v += 4; });
+      return { v, n: ps.length, hours: ps.reduce((s, p) => s + p.dur, 0) };
+    };
+
+    // ── day trips: best matches, spread evenly, never on day 1 or the last day
+    const nTrips = tripCount(nDays);
+    const trips = scored.filter((p) => p.cat === "daytrip").sort((a, b) => b.score - a.score).slice(0, nTrips);
+    const tripSlots = new Map();
+    trips.forEach((t, k) => {
+      let i = Math.round(((k + 1) * nDays) / (nTrips + 1));
+      i = Math.min(Math.max(i, 1), nDays - 2);
+      // nudge to a day the place is open, avoiding clashes
+      for (let shift = 0; shift < 4; shift++) {
+        for (const j of [i + shift, i - shift]) {
+          if (j >= 1 && j <= nDays - 2 && !tripSlots.has(j) && openOn(t, wds[j])) { tripSlots.set(j, t); return; }
+        }
+      }
+    });
+
+    // ── short stays: try every ordering of the best neighbourhoods
+    let fixedOrder = null;
+    if (nDays <= 6) {
+      const memo = {};
+      const val = (c, wd) => (memo[c + wd] ??= clusterValue(c, wd).v);
+      const base = Object.fromEntries(clusters.map((c) => [c, Math.max(...[0, 1, 2, 3, 4, 5, 6].map((wd) => val(c, wd)))]));
+      const candidates = clusters.slice().sort((a, b) => base[b] - base[a]).slice(0, Math.min(nDays + 2, 8));
+      for (const t of answers.themes) {
+        if (candidates.some((c) => themeHits[c].has(t))) continue;
+        const c = clusters.filter((c) => themeHits[c].has(t)).sort((a, b) => base[b] - base[a])[0];
+        if (c && candidates.length < 10) candidates.push(c);
+      }
+      let best = null;
+      const used = new Set(), cur = [];
+      (function permute(i, v) {
+        if (i === nDays) {
+          let bonus = cur[0] === "westminster" ? 3 : 0;
+          for (const t of answers.themes) if (cur.some((c) => themeHits[c].has(t))) bonus += 8;
+          if (!best || v + bonus > best.val) best = { val: v + bonus, order: [...cur] };
+          return;
+        }
+        for (const c of candidates) {
+          if (used.has(c)) continue;
+          used.add(c); cur.push(c);
+          permute(i + 1, v + val(c, wds[i]));
+          used.delete(c); cur.pop();
+        }
+      })(0, 0);
+      fixedOrder = best.order;
+    }
+
+    // ── long stays: choose each day's neighbourhood greedily
+    const covered = new Set();
+    const visits = {};
+    const pickCluster = (i, prev) => {
+      const wd = wds[i];
+      for (const pool of [liked, cityAll]) {
+        let best = null;
+        for (const c of clusters) {
+          const { v, n, hours } = clusterValue(c, wd, pool);
+          if (n < 2 && hours < 2.5) continue;
+          let s = v;
+          for (const t of themeHits[c]) if (!covered.has(t)) s += 6;
+          if (c === prev) s -= 12;
+          s -= (visits[c] || 0) * 4;
+          if (i === 0 && c === "westminster") s += 8;
+          if (!best || s > best.s) best = { c, s, pool };
+        }
+        if (best) return best;
+      }
+      return null;
+    };
+
     let theatreNights = 0;
     const maxTheatre = Math.ceil(nDays / 2);
     const theatres = scored.filter((p) => p.cat === "theatre").sort((a, b) => b.score - a.score);
-    const usedTheatres = new Set();
+    const usedTheatres = new Set(), usedWalks = new Set();
 
-    const days = best.order.map((cluster, i) => {
-      const date = dates[i], wd = date.getDay();
-      const budget = pace.hours;
+    const eveningFor = (i, date, wd, near, fallback) => {
+      if (answers.evenings === "theatre" && theatreNights < maxTheatre && wd !== 0 && i % 2 === 0) {
+        const month = date.getMonth() + 1;
+        const th = theatres.filter((p) => !usedTheatres.has(p.id) && openOn(p, wd) && (!p.season || (month >= p.season[0] && month <= p.season[1])))
+          .sort((a, b) => (b.score - km(near, b)) - (a.score - km(near, a)))[0];
+        if (th) { usedTheatres.add(th.id); theatreNights++; return { type: "theatre", place: th }; }
+      }
+      if (answers.evenings !== "rest" && fallback) return { type: "tip", text: fallback };
+      return { type: "tip", text: "A relaxed dinner near your hotel, then rest up for tomorrow." };
+    };
+    const eventsFor = (date, cluster) => answers.events === "yes"
+      ? EVENTS.filter((e) => eventActive(e, date) && (e.cluster === cluster || (!e.yearRound && (e.cluster === null || (cluster && CLUSTERS[cluster].near.includes(e.cluster))))))
+      : [];
+
+    function cityDay(i, cluster, pool) {
+      const date = dates[i], wd = wds[i];
       const pick = [];
       let hours = 0;
-      const tryAdd = (pool) => {
-        for (const p of pool) {
+      const tryAdd = (list) => {
+        for (const p of list) {
           if (pick.length >= pace.maxStops) break;
           if (taken.has(p.id) || !openOn(p, wd)) continue;
-          if (hours + p.dur > budget + 0.25) continue;
+          if (hours + p.dur > pace.hours + 0.25) continue;
           pick.push(p); taken.add(p.id); hours += p.dur + 0.3;
         }
       };
-      const ranked = (c) => sights.filter((p) => p.area === c).sort((a, b) => (b.score + (b.best === wd ? 4 : 0)) - (a.score + (a.best === wd ? 4 : 0)));
-      tryAdd(ranked(cluster));
+      const ranked = (c, src) => src.filter((p) => p.area === c).sort((a, b) => (b.score + (b.best === wd ? 4 : 0)) - (a.score + (a.best === wd ? 4 : 0)));
+      tryAdd(ranked(cluster, pool));
       for (const n of CLUSTERS[cluster].near) {
-        if (hours >= budget - 1.25) break;
-        tryAdd(ranked(n).filter((p) => !primaries.has(n) || p.score >= 8));
+        if (hours >= pace.hours - 1.25) break;
+        tryAdd(ranked(n, pool).filter((p) => p.score >= 6 || nDays > 6));
       }
+      visits[cluster] = (visits[cluster] || 0) + 1;
+      themeHits[cluster].forEach((t) => covered.add(t));
 
       const ordered = orderStops(pick);
       const timeline = [];
-      let t = pace.start;
-      let lunchDone = false;
+      let t = pace.start, lunchDone = false;
       ordered.forEach((p, idx) => {
         if (idx > 0) {
           const tr = travel(ordered[idx - 1], p);
@@ -1632,23 +1763,56 @@ const Engine = (() => {
       });
       if (!lunchDone && ordered.length) timeline.splice(Math.min(3, timeline.length), 0, { type: "lunch", time: null, text: CLUSTERS[cluster].lunch });
 
-      // evening
-      let evening = null;
-      if (answers.evenings === "theatre" && theatreNights < maxTheatre && wd !== 0 && i % 2 === 0) {
-        const centre = ordered[ordered.length - 1] || byId.trafalgar;
-        const month = date.getMonth() + 1;
-        const th = theatres.filter((p) => !usedTheatres.has(p.id) && openOn(p, wd) && (!p.season || (month >= p.season[0] && month <= p.season[1])))
-          .sort((a, b) => (b.score - km(centre, b)) - (a.score - km(centre, a)))[0];
-        if (th) { usedTheatres.add(th.id); theatreNights++; evening = { type: "theatre", place: th }; }
-      }
-      if (!evening && answers.evenings !== "rest") evening = { type: "tip", text: CLUSTERS[cluster].evening };
-      if (!evening) evening = { type: "tip", text: "Relaxed dinner near your hotel — rest up for tomorrow." };
+      const centre = ordered[ordered.length - 1] || byId.trafalgar;
+      const evening = eveningFor(i, date, wd, centre, CLUSTERS[cluster].evening);
+      const walk = WALKS.find((w) => w.cluster === cluster && !usedWalks.has(w.id) && (answers.pace !== "packed" || w.themes.some((x) => answers.themes.includes(x))));
+      if (walk) usedWalks.add(walk.id);
+      return { i, date, wd, kind: "city", cluster, title: CLUSTERS[cluster].name, stops: ordered, timeline, evening, walk, events: eventsFor(date, cluster) };
+    }
 
-      const walk = WALKS.find((w) => w.cluster === cluster && (answers.pace !== "packed" || w.themes.some((t) => answers.themes.includes(t))));
-      const events = answers.events === "yes" ? EVENTS.filter((e) => eventActive(e, date) && (e.cluster === cluster || !e.yearRound && (e.cluster === null || CLUSTERS[cluster].near.includes(e.cluster)))) : [];
+    function tripDay(i, trip) {
+      const date = dates[i], wd = wds[i];
+      const leave = 8.5 * 60;
+      const arrive = roundTo(leave + trip.travel + 20);
+      const lunch = roundTo(arrive + Math.min(trip.dur, 3) * 60);
+      const back = roundTo(arrive + trip.dur * 60 + 60);
+      const timeline = [
+        { type: "move", text: `Leave around ${fmtTime(leave)} from ${trip.from}, about ${trip.travel} min` },
+        { type: "stop", time: arrive, place: trip },
+        { type: "lunch", time: lunch, text: trip.lunch },
+        { type: "move", text: `Head back to London around ${fmtTime(back)}` },
+      ];
+      return { i, date, wd, kind: "trip", cluster: null, title: `Day trip: ${trip.name}`, stops: [trip], timeline,
+        evening: { type: "tip", text: "Back in London in the early evening. Keep dinner simple near your hotel." }, walk: null, events: [] };
+    }
 
-      return { i, date, wd, cluster, stops: ordered, timeline, evening, walk, events, end: t };
-    });
+    function freeDay(i) {
+      const date = dates[i], wd = wds[i];
+      const ideas = [];
+      const markets = { 0: "Columbia Road Flower Market and Brick Lane's Sunday Upmarket", 4: "antiques day at Old Spitalfields Market", 5: "vintage clothes at Portobello Road", 6: "antiques at Portobello Road and the Saturday food stalls at Borough Market" };
+      if (markets[wd]) ideas.push(`Go back for ${markets[wd]}.`);
+      const walk = WALKS.find((w) => !usedWalks.has(w.id));
+      if (walk) { ideas.push(`Do the ${walk.name} walk (${walk.km} km).`); usedWalks.add(walk.id); }
+      ideas.push("Revisit a favourite museum: the big ones are free and too large to see in one go.");
+      ideas.push("Take a Thames Clipper river boat from Westminster to Greenwich and back.");
+      ideas.push("Keep it slow: a long lunch, a park and an early night.");
+      const evening = eveningFor(i, date, wd, byId.trafalgar, "Pick an evening from an earlier day you enjoyed, or catch a show with same-day tickets from the TKTS booth.");
+      return { i, date, wd, kind: "free", cluster: null, title: "Free day", stops: [], timeline: [], ideas, evening, walk: null, events: eventsFor(date, null) };
+    }
+
+    const days = [];
+    let prev = null;
+    for (let i = 0; i < nDays; i++) {
+      if (tripSlots.has(i)) { days.push(tripDay(i, tripSlots.get(i))); continue; }
+      // long stays get one slower, free day each week
+      if (nDays >= 12 && i % 7 === 6 && i < nDays - 1) { days.push(freeDay(i)); prev = null; continue; }
+      if (fixedOrder) { const d = cityDay(i, fixedOrder[i], liked); days.push(d); prev = d.cluster; continue; }
+      const choice = pickCluster(i, prev);
+      if (!choice) { days.push(freeDay(i)); prev = null; continue; }
+      const d = cityDay(i, choice.c, choice.pool);
+      if (!d.stops.length) { days.push(freeDay(i)); prev = null; continue; }
+      days.push(d); prev = d.cluster;
+    }
 
     const tripEvents = answers.events === "yes" ? EVENTS.filter((e) => !e.yearRound && dates.some((d) => eventActive(e, d))) : [];
     return { days, scored, tripEvents, dates };
@@ -1668,18 +1832,17 @@ const Engine = (() => {
       }
       if (!best || len < best.len) best = { len, route };
     }
-    // start with an early-opening "must" if it is at either end
     const r = best.route;
     if (r[r.length - 1].must && !r[0].must) r.reverse();
     return r;
   }
 
   function buildPlan(a) {
-    answers = { ...a, themes: a.themes || [] };
+    answers = { ...a, themes: a.themes || [], days: clampDays(a.days) };
     return buildPlanFor();
   }
 
-  return { buildPlan, scorePlace: (p, a) => { answers = a; return scorePlace(p); }, km, fmtTime, parseDate, todayISO, openOn, eventActive, travel, byId };
+  return { buildPlan, km, fmtTime, parseDate, todayISO, openOn, eventActive, travel, byId, clampDays, tripCount, MIN_DAYS, MAX_DAYS };
 })();
 
 </script>
@@ -1688,7 +1851,7 @@ const Engine = (() => {
 (() => {
   "use strict";
 
-  const { buildPlan, km, fmtTime, parseDate, todayISO, byId } = Engine;
+  const { buildPlan, km, fmtTime, parseDate, todayISO, byId, clampDays, tripCount, MIN_DAYS, MAX_DAYS } = Engine;
   const ARTIFACT = !!window.LTG_ARTIFACT;
   const DAY_COLORS = ["#c8102e", "#1f5fbf", "#2b8a57", "#d07a00", "#7445b8", "#c2337a"];
   const COST = ["Free", "£", "££", "£££"];
@@ -1705,6 +1868,8 @@ const Engine = (() => {
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (d, opts = { weekday: "short", day: "numeric", month: "short" }) => d.toLocaleDateString("en-GB", opts);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const areaName = (p) => (p.cat === "daytrip" ? `Day trip · ${p.travel} min by train` : CLUSTERS[p.area].name);
   const fmtDist = (k) => (k < 1 ? `${Math.round(k * 1000 / 10) * 10} m` : `${k.toFixed(1)} km`);
   const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
   const darkMode = () => {
@@ -1733,13 +1898,15 @@ const Engine = (() => {
     route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+    train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
   // ───────────── questions ─────────────
   const QUESTIONS = [
-    { key: "days", title: "How many days will you have in London?", type: "single", cols: 3,
-      options: [{ v: 4, l: "4 days", d: "The essentials" }, { v: 5, l: "5 days", d: "Essentials plus a neighbourhood" }, { v: 6, l: "6 days", d: "Room for Greenwich or Kew" }] },
+    { key: "days", title: "How many days will you have in London?", sub: "Anything from 1 to 30 days.", type: "days" },
     { key: "start", title: "When does your trip start?", sub: "Dates decide market days, closing days and seasonal events.", type: "date" },
     { key: "themes", title: "What are you most excited about?", sub: "Pick as many as you like. Each one gets time in your plan.", type: "multi",
       options: Object.entries(THEMES).map(([v, t]) => ({ v, l: t.label })) },
@@ -1760,6 +1927,7 @@ const Engine = (() => {
   const optLabel = (key, v) => {
     if (key === "start") return fmtDate(parseDate(v), { weekday: "short", day: "numeric", month: "long", year: "numeric" });
     if (key === "themes") return v.map((t) => THEMES[t].label).join(", ") || "None";
+    if (key === "days") return plural(Number(v), "day");
     const q = QUESTIONS.find((q) => q.key === key);
     return (q.options.find((o) => String(o.v) === String(v)) || {}).l || v;
   };
@@ -1772,15 +1940,25 @@ const Engine = (() => {
     exploreCat: "all", exploreAll: false, mobileView: "list",
   };
   if (S.answers.start < todayISO()) S.answers.start = todayISO();
+  S.answers.days = clampDays(S.answers.days);
+  const daysHint = (n) => {
+    const t = tripCount(n);
+    if (n === 1) return "One full day of the biggest sights.";
+    if (n <= 3) return "A short break: the essentials, one neighbourhood a day.";
+    if (n <= 6) return "The classic first visit, one neighbourhood a day.";
+    if (n < 12) return `Time for quieter neighbourhoods, plus ${plural(t, "day trip")} out of London.`;
+    return `A long stay: every neighbourhood, ${plural(t, "day trip")} and a free day each week.`;
+  };
   const trips = () => store.get(K.trips, []);
   const setTrips = (t) => store.set(K.trips, t);
   const currentTrip = () => trips().find((t) => t.id === S.tripId) || null;
-  const autoName = (a) => `London, ${fmtDate(parseDate(a.start), { day: "numeric", month: "short" })} · ${a.days} days`;
+  const autoName = (a) => `London, ${fmtDate(parseDate(a.start), { day: "numeric", month: "short" })} · ${plural(Number(a.days), "day")}`;
   const sameAnswers = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const flow = $("#flow"), results = $("#results"), pane = $("#pane");
 
   function show(screen) {
+    if (screen === "guide") S.lastScreen = S.screen;
     S.screen = screen;
     flow.hidden = screen === "results";
     results.hidden = screen !== "results";
@@ -1805,17 +1983,19 @@ const Engine = (() => {
     flow.innerHTML = `
       <div class="flow-inner">
         <section class="card hero">
-          <p class="eyebrow">First visit · 4 to 6 days</p>
+          <p class="eyebrow">First visit · 1 to 30 days</p>
           <h1>Plan your London days around what you love</h1>
           <p class="lede">Answer nine quick questions. You'll get a route for each day on a map, with walks, markets, shows and seasonal events that fit your dates.</p>
           <div class="row-actions">
             <button class="btn primary lg" id="startBtn">${icon("plus")}Start a new plan</button>
             ${hasLast ? `<button class="btn lg" id="resumeBtn">Continue last plan</button>` : ""}
+            <button class="btn ghost lg" id="guideLink">${icon("help")}How to use</button>
           </div>
           <ul class="hero-facts">
             <li><b>${PLACES.length}</b> hand-picked places</li>
             <li><b>${WALKS.length}</b> walking routes</li>
             <li><b>${Object.keys(CLUSTERS).length}</b> neighbourhoods</li>
+            <li><b>${DAY_TRIPS.length}</b> day trips</li>
           </ul>
         </section>
         ${list.length ? `
@@ -1827,6 +2007,7 @@ const Engine = (() => {
         ${kofiBox()}
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#guideLink").onclick = renderGuide;
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -1834,7 +2015,7 @@ const Engine = (() => {
 
   function tripSummary(a) {
     const s = parseDate(a.start), e = new Date(s); e.setDate(e.getDate() + Number(a.days) - 1);
-    return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${optLabel("pace", a.pace)} pace`;
+    return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${plural(Number(a.days), "day")} · ${optLabel("pace", a.pace)} pace`;
   }
   function tripCard(t) {
     return `<li class="trip" data-id="${t.id}">
@@ -1867,6 +2048,45 @@ const Engine = (() => {
     });
   }
 
+  // ═════════════ HOW TO USE ═════════════
+  function renderGuide() {
+    if (watchId !== null) stopLocate();
+    show("guide");
+    const steps = [
+      ["plus", "Plan your trip", `Tap <b>Start a new plan</b> and answer nine short questions: how many days (1 to 30), your arrival date, what you enjoy, your pace and budget. Check your answers on the last screen, then tap <b>Build my plan</b>.`],
+      ["list", "Follow your days", `Each day has its own tab. Stops are in walking order with rough times, a lunch idea and an evening plan. Tap a place name to see it on the map, or <b>Directions</b> for walking directions. Stays of a week or more include day trips out of London and a free day each week.`],
+      ["map", "Use the map", `On a phone, switch between <b>Plan</b> and <b>Map</b> at the bottom of the screen. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
+      ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
+      ["bookmark", "Save and compare plans", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device, so clearing your browser data removes them.`],
+      ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
+      ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
+    ];
+    flow.innerHTML = `
+      <div class="flow-inner">
+        <section class="card guide">
+          <p class="eyebrow">How to use</p>
+          <h1>Your London plan in seven steps</h1>
+          <ol class="guide-steps">${steps.map(([ic, t, b], i) => `
+            <li><span class="g-ic">${icon(ic)}</span><div><h2><span class="g-num">${i + 1}.</span> ${t}</h2><p>${b}</p></div></li>`).join("")}
+          </ol>
+          <div class="guide-tips">
+            <h2>Good to know</h2>
+            <ul>
+              <li>Times are estimates. Opening hours, prices and event dates change, so check official websites and book timed tickets for big attractions.</li>
+              <li>Pay for buses and the Tube by tapping a contactless card or phone. A daily cap limits what you spend.</li>
+              <li>Many of the biggest museums are free. Choose <b>Mostly free</b> for budget to favour them.</li>
+            </ul>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary lg" id="guideStart">${icon("plus")}Start a new plan</button>
+            <button class="btn lg" id="guideBack">${icon("back")}Back</button>
+          </div>
+        </section>
+      </div>`;
+    $("#guideStart").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#guideBack").onclick = () => (S.plan && S.lastScreen === "results" ? (show("results"), setMobileView("list"), renderPane()) : renderHome());
+  }
+
   // ═════════════ WIZARD ═════════════
   function renderWizard() {
     show("wizard");
@@ -1882,6 +2102,19 @@ const Engine = (() => {
         <div class="review-row"><dt>${esc(qq.title.replace(/\?$/, ""))}</dt>
         <dd>${esc(optLabel(qq.key, S.answers[qq.key]))}</dd>
         <button class="link-btn" data-goto="${i}">Change</button></div>`).join("")}</dl>`;
+    } else if (q.type === "days") {
+      const n = clampDays(val);
+      body = `<div class="days-pick">
+          <div class="stepper">
+            <button class="step-btn" data-d="-1" aria-label="One day fewer" ${n <= MIN_DAYS ? "disabled" : ""}>−</button>
+            <output id="daysOut" aria-live="polite"><b>${n}</b><span>${n === 1 ? "day" : "days"}</span></output>
+            <button class="step-btn" data-d="1" aria-label="One day more" ${n >= MAX_DAYS ? "disabled" : ""}>+</button>
+          </div>
+          <input type="range" id="daysRange" min="${MIN_DAYS}" max="${MAX_DAYS}" value="${n}" aria-label="Number of days">
+          <div class="range-ends"><span>1</span><span>30</span></div>
+          <div class="quick" role="group" aria-label="Quick picks">${[2, 3, 5, 7, 10, 14, 21, 30].map((d) => `<button class="quick-btn ${d === n ? "on" : ""}" data-q="${d}">${d}</button>`).join("")}</div>
+          <p class="hint center" id="daysHint">${esc(daysHint(n))}</p>
+        </div>`;
     } else if (q.type === "date") {
       const s = parseDate(val || todayISO()), e = new Date(s); e.setDate(e.getDate() + Number(S.answers.days) - 1);
       body = `<label class="field"><span>Arrival date</span><input type="date" id="dateInput" min="${todayISO()}" value="${esc(val || todayISO())}"></label>
@@ -1925,6 +2158,18 @@ const Engine = (() => {
     $("#wizNext").onclick = wizNext;
     $$("[data-goto]").forEach((b) => b.onclick = () => { S.step = +b.dataset.goto; renderWizard(); });
 
+    const setDays = (n) => {
+      n = clampDays(n); S.answers.days = n;
+      $("#daysOut").innerHTML = `<b>${n}</b><span>${n === 1 ? "day" : "days"}</span>`;
+      $("#daysRange").value = n;
+      $("#daysHint").textContent = daysHint(n);
+      $$(".step-btn").forEach((b) => { b.disabled = (+b.dataset.d < 0 && n <= MIN_DAYS) || (+b.dataset.d > 0 && n >= MAX_DAYS); });
+      $$(".quick-btn").forEach((b) => b.classList.toggle("on", +b.dataset.q === n));
+    };
+    $$(".step-btn").forEach((b) => b.onclick = () => setDays(S.answers.days + +b.dataset.d));
+    $$(".quick-btn").forEach((b) => b.onclick = () => setDays(+b.dataset.q));
+    const dr = $("#daysRange"); if (dr) dr.oninput = () => setDays(+dr.value);
+
     const di = $("#dateInput");
     if (di) di.oninput = () => {
       if (!di.value) return;
@@ -1947,7 +2192,7 @@ const Engine = (() => {
       $$(".opt").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
       setTimeout(wizNext, 180);
     });
-    const focusEl = $(".opt.on") || $(".opt") || $(".pick") || di || $("#wizNext");
+    const focusEl = $(".opt.on") || $(".opt") || $(".pick") || di || dr || $("#wizNext");
     if (focusEl && !isMobile()) focusEl.focus({ preventScroll: true });
   }
 
@@ -2048,7 +2293,7 @@ const Engine = (() => {
     const stopIdx = new Map(day.stops.map((p, i) => [p.id, i + 1]));
 
     const tl = day.timeline.map((e) => {
-      if (e.type === "move") return `<li class="tl-move">${icon(e.text.startsWith("Walk") ? "walk" : "route")}${esc(e.text)}</li>`;
+      if (e.type === "move") return `<li class="tl-move">${icon(e.text.startsWith("Walk") ? "walk" : day.kind === "trip" ? "train" : "route")}${esc(e.text)}</li>`;
       if (e.type === "lunch") return `<li class="tl-item tl-note"><span class="tl-time">${e.time ? fmtTime(e.time) : ""}</span><span class="tl-mark note">${icon("lunch")}</span>
         <div class="tl-main"><b>Lunch</b><span class="muted">${esc(e.text)}</span></div></li>`;
       const p = e.place;
@@ -2068,20 +2313,20 @@ const Engine = (() => {
 
     body.innerHTML = `
       <div class="daybar" role="tablist" aria-label="Days">
-        ${S.plan.days.map((d, i) => `<button class="daychip ${i === S.day ? "on" : ""}" style="--c:${DAY_COLORS[i % DAY_COLORS.length]}" data-day="${i}" role="tab" aria-selected="${i === S.day}">
-          <span class="dc-num">Day ${i + 1}</span><span class="dc-date">${fmtDate(d.date, { weekday: "short", day: "numeric" })}</span></button>`).join("")}
+        ${S.plan.days.map((d, i) => `<button class="daychip ${i === S.day ? "on" : ""}" style="--c:${DAY_COLORS[i % DAY_COLORS.length]}" data-day="${i}" role="tab" aria-selected="${i === S.day}" title="${esc(d.title)}">
+          <span class="dc-num">Day ${i + 1}${d.kind === "trip" ? " · Trip" : d.kind === "free" ? " · Free" : ""}</span><span class="dc-date">${fmtDate(d.date, { weekday: "short", day: "numeric" })}</span></button>`).join("")}
       </div>
       <article class="day" style="--c:${color}">
         <header class="day-head">
           <div>
             <p class="eyebrow" style="color:${color}">Day ${S.day + 1} · ${fmtDate(day.date, { weekday: "long", day: "numeric", month: "long" })}</p>
-            <h2>${esc(CLUSTERS[day.cluster].name)}</h2>
-            <p class="muted small">${day.stops.length} stops${day.walk ? ` · ${day.walk.name} walk` : ""}</p>
+            <h2>${esc(day.title)}</h2>
+            <p class="muted small">${day.kind === "trip" ? `Out of London · ${esc(day.stops[0].from)}` : day.kind === "free" ? "No fixed plan, just ideas" : `${plural(day.stops.length, "stop")}${day.walk ? ` · ${esc(day.walk.name)} walk` : ""}`}</p>
           </div>
-          <button class="btn sm only-mobile" id="dayOnMap">${icon("map")}Map</button>
+          ${day.stops.length ? `<button class="btn sm only-mobile" id="dayOnMap">${icon("map")}Map</button>` : ""}
         </header>
         ${day.events.length ? `<div class="ev-row">${day.events.map((e) => `<span class="ev-chip">${icon("star")}${esc(e.name)}</span>`).join("")}</div>` : ""}
-        <ol class="timeline">${tl}</ol>
+        ${day.kind === "free" ? `<ul class="ideas">${day.ideas.map((x) => `<li>${icon("sun")}<span>${esc(x)}</span></li>`).join("")}</ul>` : `<ol class="timeline">${tl}</ol>`}
         <div class="day-foot">
           <div class="foot-row">${icon("moon")}<div>${ev}</div></div>
           ${day.walk ? `<div class="foot-row">${icon("walk")}<div><b>Walk it</b><span><button class="place-link inline" data-walk="${day.walk.id}">${esc(day.walk.name)}</button> (${day.walk.km} km) links several of today's stops.</span></div></div>` : ""}
@@ -2111,13 +2356,13 @@ const Engine = (() => {
     const chip = $(".daychip.on", body); if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
     showDay(day);
   }
-  function scrollPaneTop() { const tabs = $(".tabs", pane); if (tabs) tabs.scrollIntoView({ block: "start" }); }
+  function scrollPaneTop() { const bar = $(".daybar", pane); if (bar) bar.scrollIntoView({ block: "start" }); }
 
   function whyLine(p) {
     if (!p.matches || !p.matches.length) return p.must ? "Iconic must-see" : "";
     return (p.must ? "Must-see · " : "") + p.matches.map((t) => THEMES[t].label).join(", ");
   }
-  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=${p.cat === "daytrip" ? "transit" : "walking"}`;
 
   function bindFocus(root) {
     $$("[data-focus]", root).forEach((b) => b.onclick = () => focusPlace(b.dataset.focus));
@@ -2138,7 +2383,7 @@ const Engine = (() => {
       <ul class="plist">${shown.map((p) => `
         <li><button class="pitem" data-focus="${p.id}"><i class="dot" style="background:${CATEGORIES[p.cat].color}"></i>
           <span class="pitem-main"><span class="pitem-title">${esc(p.name)}${p.must ? '<span class="badge">Must-see</span>' : ""}</span>
-          <span class="meta">${esc(CLUSTERS[p.area].name)} · ${COST[p.cost]} · ${p.indoor === true ? "Indoors" : p.indoor === false ? "Outdoors" : "Indoors and out"}</span>
+          <span class="meta">${esc(areaName(p))} · ${COST[p.cost]} · ${p.indoor === true ? "Indoors" : p.indoor === false ? "Outdoors" : "Indoors and out"}</span>
           <span class="desc">${esc(p.desc)}</span></span></button></li>`).join("")}
       </ul>
       ${list.length > LIMIT ? `<button class="btn block" id="more">${S.exploreAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
@@ -2304,7 +2549,8 @@ const Engine = (() => {
       pts.push([p.lat, p.lng]);
     }
     day.events.filter((e) => !e.yearRound).forEach((e) => L.marker([e.lat, e.lng], { icon: pinIcon(icon("star"), "#d07a00", "small") }).bindPopup(`<div class="pop"><strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p></div>`).addTo(overlay));
-    fit(pts, 0.2);
+    if (pts.length) fit(pts, 0.2);
+    else fit([[51.53, -0.2], [51.48, -0.05]], 0);
   }
 
   function showWalk(w) {
@@ -2362,9 +2608,12 @@ const Engine = (() => {
     const chip = $("#locChip");
     const centre = { lat: 51.5074, lng: -0.1278 };
     let text;
-    if (km(lastPos, centre) > 40) text = `You're ${Math.round(km(lastPos, centre))} km from central London`;
+    const dayTrip = S.plan && S.plan.days[S.day].kind === "trip" ? S.plan.days[S.day].stops[0] : null;
+    if (dayTrip && km(lastPos, dayTrip) < 40) text = km(lastPos, dayTrip) < 1 ? `You're in ${dayTrip.name}` : `${fmtDist(km(lastPos, dayTrip))} to ${dayTrip.name}`;
+    else if (km(lastPos, centre) > 40) text = `You're ${Math.round(km(lastPos, centre))} km from central London`;
     else {
-      const pool = S.tab === "plan" && S.plan ? S.plan.days[S.day].stops : PLACES;
+      const dayStops = S.tab === "plan" && S.plan ? S.plan.days[S.day].stops.filter((p) => p.cat !== "daytrip" || km(lastPos, p) < 40) : [];
+      const pool = dayStops.length ? dayStops : PLACES;
       const near = pool.map((p) => ({ p, d: km(lastPos, p) })).sort((a, b) => a.d - b.d)[0];
       text = !near ? "Location found" : near.d < 0.06 ? `You're at ${near.p.name}` : `${fmtDist(near.d)} to ${near.p.name}`;
     }
@@ -2385,7 +2634,8 @@ const Engine = (() => {
       toast("Offline maps need the installed site. Reload the page once, then try again."); return;
     }
     if (!navigator.onLine) { toast("You're offline. Connect to the internet to save the map."); return; }
-    const pts = S.plan.days.flatMap((d) => d.stops.concat(d.evening.place ? [d.evening.place] : []));
+    const pts = S.plan.days.flatMap((d) => d.stops.concat(d.evening.place ? [d.evening.place] : [])).filter((p) => p.cat !== "daytrip");
+    if (!pts.length) pts.push(byId.trafalgar, byId.tower, byId.va);
     const lat = pts.map((p) => p.lat), lng = pts.map((p) => p.lng);
     const bb = { s: Math.min(...lat) - 0.01, n: Math.max(...lat) + 0.01, w: Math.min(...lng) - 0.015, e: Math.max(...lng) + 0.015 };
     const t2x = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z);
@@ -2436,6 +2686,7 @@ const Engine = (() => {
   // ═════════════ app bar, connectivity, boot ═════════════
   $("#homeBtn").onclick = () => { if (watchId !== null) stopLocate(); renderHome(); };
   $("#savedBtn").onclick = openSheet;
+  $("#helpBtn").onclick = renderGuide;
   $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
   updateSavedCount();
 

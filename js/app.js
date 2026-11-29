@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { buildPlan, km, fmtTime, parseDate, todayISO, byId } = Engine;
+  const { buildPlan, km, fmtTime, parseDate, todayISO, byId, clampDays, tripCount, MIN_DAYS, MAX_DAYS } = Engine;
   const ARTIFACT = !!window.LTG_ARTIFACT;
   const DAY_COLORS = ["#c8102e", "#1f5fbf", "#2b8a57", "#d07a00", "#7445b8", "#c2337a"];
   const COST = ["Free", "£", "££", "£££"];
@@ -19,6 +19,8 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (d, opts = { weekday: "short", day: "numeric", month: "short" }) => d.toLocaleDateString("en-GB", opts);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const areaName = (p) => (p.cat === "daytrip" ? `Day trip · ${p.travel} min by train` : CLUSTERS[p.area].name);
   const fmtDist = (k) => (k < 1 ? `${Math.round(k * 1000 / 10) * 10} m` : `${k.toFixed(1)} km`);
   const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
   const darkMode = () => {
@@ -47,13 +49,15 @@
     route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+    train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
   // ───────────── questions ─────────────
   const QUESTIONS = [
-    { key: "days", title: "How many days will you have in London?", type: "single", cols: 3,
-      options: [{ v: 4, l: "4 days", d: "The essentials" }, { v: 5, l: "5 days", d: "Essentials plus a neighbourhood" }, { v: 6, l: "6 days", d: "Room for Greenwich or Kew" }] },
+    { key: "days", title: "How many days will you have in London?", sub: "Anything from 1 to 30 days.", type: "days" },
     { key: "start", title: "When does your trip start?", sub: "Dates decide market days, closing days and seasonal events.", type: "date" },
     { key: "themes", title: "What are you most excited about?", sub: "Pick as many as you like. Each one gets time in your plan.", type: "multi",
       options: Object.entries(THEMES).map(([v, t]) => ({ v, l: t.label })) },
@@ -74,6 +78,7 @@
   const optLabel = (key, v) => {
     if (key === "start") return fmtDate(parseDate(v), { weekday: "short", day: "numeric", month: "long", year: "numeric" });
     if (key === "themes") return v.map((t) => THEMES[t].label).join(", ") || "None";
+    if (key === "days") return plural(Number(v), "day");
     const q = QUESTIONS.find((q) => q.key === key);
     return (q.options.find((o) => String(o.v) === String(v)) || {}).l || v;
   };
@@ -86,15 +91,25 @@
     exploreCat: "all", exploreAll: false, mobileView: "list",
   };
   if (S.answers.start < todayISO()) S.answers.start = todayISO();
+  S.answers.days = clampDays(S.answers.days);
+  const daysHint = (n) => {
+    const t = tripCount(n);
+    if (n === 1) return "One full day of the biggest sights.";
+    if (n <= 3) return "A short break: the essentials, one neighbourhood a day.";
+    if (n <= 6) return "The classic first visit, one neighbourhood a day.";
+    if (n < 12) return `Time for quieter neighbourhoods, plus ${plural(t, "day trip")} out of London.`;
+    return `A long stay: every neighbourhood, ${plural(t, "day trip")} and a free day each week.`;
+  };
   const trips = () => store.get(K.trips, []);
   const setTrips = (t) => store.set(K.trips, t);
   const currentTrip = () => trips().find((t) => t.id === S.tripId) || null;
-  const autoName = (a) => `London, ${fmtDate(parseDate(a.start), { day: "numeric", month: "short" })} · ${a.days} days`;
+  const autoName = (a) => `London, ${fmtDate(parseDate(a.start), { day: "numeric", month: "short" })} · ${plural(Number(a.days), "day")}`;
   const sameAnswers = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const flow = $("#flow"), results = $("#results"), pane = $("#pane");
 
   function show(screen) {
+    if (screen === "guide") S.lastScreen = S.screen;
     S.screen = screen;
     flow.hidden = screen === "results";
     results.hidden = screen !== "results";
@@ -119,17 +134,19 @@
     flow.innerHTML = `
       <div class="flow-inner">
         <section class="card hero">
-          <p class="eyebrow">First visit · 4 to 6 days</p>
+          <p class="eyebrow">First visit · 1 to 30 days</p>
           <h1>Plan your London days around what you love</h1>
           <p class="lede">Answer nine quick questions. You'll get a route for each day on a map, with walks, markets, shows and seasonal events that fit your dates.</p>
           <div class="row-actions">
             <button class="btn primary lg" id="startBtn">${icon("plus")}Start a new plan</button>
             ${hasLast ? `<button class="btn lg" id="resumeBtn">Continue last plan</button>` : ""}
+            <button class="btn ghost lg" id="guideLink">${icon("help")}How to use</button>
           </div>
           <ul class="hero-facts">
             <li><b>${PLACES.length}</b> hand-picked places</li>
             <li><b>${WALKS.length}</b> walking routes</li>
             <li><b>${Object.keys(CLUSTERS).length}</b> neighbourhoods</li>
+            <li><b>${DAY_TRIPS.length}</b> day trips</li>
           </ul>
         </section>
         ${list.length ? `
@@ -141,6 +158,7 @@
         ${kofiBox()}
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#guideLink").onclick = renderGuide;
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -148,7 +166,7 @@
 
   function tripSummary(a) {
     const s = parseDate(a.start), e = new Date(s); e.setDate(e.getDate() + Number(a.days) - 1);
-    return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${optLabel("pace", a.pace)} pace`;
+    return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${plural(Number(a.days), "day")} · ${optLabel("pace", a.pace)} pace`;
   }
   function tripCard(t) {
     return `<li class="trip" data-id="${t.id}">
@@ -181,6 +199,45 @@
     });
   }
 
+  // ═════════════ HOW TO USE ═════════════
+  function renderGuide() {
+    if (watchId !== null) stopLocate();
+    show("guide");
+    const steps = [
+      ["plus", "Plan your trip", `Tap <b>Start a new plan</b> and answer nine short questions: how many days (1 to 30), your arrival date, what you enjoy, your pace and budget. Check your answers on the last screen, then tap <b>Build my plan</b>.`],
+      ["list", "Follow your days", `Each day has its own tab. Stops are in walking order with rough times, a lunch idea and an evening plan. Tap a place name to see it on the map, or <b>Directions</b> for walking directions. Stays of a week or more include day trips out of London and a free day each week.`],
+      ["map", "Use the map", `On a phone, switch between <b>Plan</b> and <b>Map</b> at the bottom of the screen. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
+      ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
+      ["bookmark", "Save and compare plans", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device, so clearing your browser data removes them.`],
+      ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
+      ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
+    ];
+    flow.innerHTML = `
+      <div class="flow-inner">
+        <section class="card guide">
+          <p class="eyebrow">How to use</p>
+          <h1>Your London plan in seven steps</h1>
+          <ol class="guide-steps">${steps.map(([ic, t, b], i) => `
+            <li><span class="g-ic">${icon(ic)}</span><div><h2><span class="g-num">${i + 1}.</span> ${t}</h2><p>${b}</p></div></li>`).join("")}
+          </ol>
+          <div class="guide-tips">
+            <h2>Good to know</h2>
+            <ul>
+              <li>Times are estimates. Opening hours, prices and event dates change, so check official websites and book timed tickets for big attractions.</li>
+              <li>Pay for buses and the Tube by tapping a contactless card or phone. A daily cap limits what you spend.</li>
+              <li>Many of the biggest museums are free. Choose <b>Mostly free</b> for budget to favour them.</li>
+            </ul>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary lg" id="guideStart">${icon("plus")}Start a new plan</button>
+            <button class="btn lg" id="guideBack">${icon("back")}Back</button>
+          </div>
+        </section>
+      </div>`;
+    $("#guideStart").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#guideBack").onclick = () => (S.plan && S.lastScreen === "results" ? (show("results"), setMobileView("list"), renderPane()) : renderHome());
+  }
+
   // ═════════════ WIZARD ═════════════
   function renderWizard() {
     show("wizard");
@@ -196,6 +253,19 @@
         <div class="review-row"><dt>${esc(qq.title.replace(/\?$/, ""))}</dt>
         <dd>${esc(optLabel(qq.key, S.answers[qq.key]))}</dd>
         <button class="link-btn" data-goto="${i}">Change</button></div>`).join("")}</dl>`;
+    } else if (q.type === "days") {
+      const n = clampDays(val);
+      body = `<div class="days-pick">
+          <div class="stepper">
+            <button class="step-btn" data-d="-1" aria-label="One day fewer" ${n <= MIN_DAYS ? "disabled" : ""}>−</button>
+            <output id="daysOut" aria-live="polite"><b>${n}</b><span>${n === 1 ? "day" : "days"}</span></output>
+            <button class="step-btn" data-d="1" aria-label="One day more" ${n >= MAX_DAYS ? "disabled" : ""}>+</button>
+          </div>
+          <input type="range" id="daysRange" min="${MIN_DAYS}" max="${MAX_DAYS}" value="${n}" aria-label="Number of days">
+          <div class="range-ends"><span>1</span><span>30</span></div>
+          <div class="quick" role="group" aria-label="Quick picks">${[2, 3, 5, 7, 10, 14, 21, 30].map((d) => `<button class="quick-btn ${d === n ? "on" : ""}" data-q="${d}">${d}</button>`).join("")}</div>
+          <p class="hint center" id="daysHint">${esc(daysHint(n))}</p>
+        </div>`;
     } else if (q.type === "date") {
       const s = parseDate(val || todayISO()), e = new Date(s); e.setDate(e.getDate() + Number(S.answers.days) - 1);
       body = `<label class="field"><span>Arrival date</span><input type="date" id="dateInput" min="${todayISO()}" value="${esc(val || todayISO())}"></label>
@@ -239,6 +309,18 @@
     $("#wizNext").onclick = wizNext;
     $$("[data-goto]").forEach((b) => b.onclick = () => { S.step = +b.dataset.goto; renderWizard(); });
 
+    const setDays = (n) => {
+      n = clampDays(n); S.answers.days = n;
+      $("#daysOut").innerHTML = `<b>${n}</b><span>${n === 1 ? "day" : "days"}</span>`;
+      $("#daysRange").value = n;
+      $("#daysHint").textContent = daysHint(n);
+      $$(".step-btn").forEach((b) => { b.disabled = (+b.dataset.d < 0 && n <= MIN_DAYS) || (+b.dataset.d > 0 && n >= MAX_DAYS); });
+      $$(".quick-btn").forEach((b) => b.classList.toggle("on", +b.dataset.q === n));
+    };
+    $$(".step-btn").forEach((b) => b.onclick = () => setDays(S.answers.days + +b.dataset.d));
+    $$(".quick-btn").forEach((b) => b.onclick = () => setDays(+b.dataset.q));
+    const dr = $("#daysRange"); if (dr) dr.oninput = () => setDays(+dr.value);
+
     const di = $("#dateInput");
     if (di) di.oninput = () => {
       if (!di.value) return;
@@ -261,7 +343,7 @@
       $$(".opt").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
       setTimeout(wizNext, 180);
     });
-    const focusEl = $(".opt.on") || $(".opt") || $(".pick") || di || $("#wizNext");
+    const focusEl = $(".opt.on") || $(".opt") || $(".pick") || di || dr || $("#wizNext");
     if (focusEl && !isMobile()) focusEl.focus({ preventScroll: true });
   }
 
@@ -362,7 +444,7 @@
     const stopIdx = new Map(day.stops.map((p, i) => [p.id, i + 1]));
 
     const tl = day.timeline.map((e) => {
-      if (e.type === "move") return `<li class="tl-move">${icon(e.text.startsWith("Walk") ? "walk" : "route")}${esc(e.text)}</li>`;
+      if (e.type === "move") return `<li class="tl-move">${icon(e.text.startsWith("Walk") ? "walk" : day.kind === "trip" ? "train" : "route")}${esc(e.text)}</li>`;
       if (e.type === "lunch") return `<li class="tl-item tl-note"><span class="tl-time">${e.time ? fmtTime(e.time) : ""}</span><span class="tl-mark note">${icon("lunch")}</span>
         <div class="tl-main"><b>Lunch</b><span class="muted">${esc(e.text)}</span></div></li>`;
       const p = e.place;
@@ -382,20 +464,20 @@
 
     body.innerHTML = `
       <div class="daybar" role="tablist" aria-label="Days">
-        ${S.plan.days.map((d, i) => `<button class="daychip ${i === S.day ? "on" : ""}" style="--c:${DAY_COLORS[i % DAY_COLORS.length]}" data-day="${i}" role="tab" aria-selected="${i === S.day}">
-          <span class="dc-num">Day ${i + 1}</span><span class="dc-date">${fmtDate(d.date, { weekday: "short", day: "numeric" })}</span></button>`).join("")}
+        ${S.plan.days.map((d, i) => `<button class="daychip ${i === S.day ? "on" : ""}" style="--c:${DAY_COLORS[i % DAY_COLORS.length]}" data-day="${i}" role="tab" aria-selected="${i === S.day}" title="${esc(d.title)}">
+          <span class="dc-num">Day ${i + 1}${d.kind === "trip" ? " · Trip" : d.kind === "free" ? " · Free" : ""}</span><span class="dc-date">${fmtDate(d.date, { weekday: "short", day: "numeric" })}</span></button>`).join("")}
       </div>
       <article class="day" style="--c:${color}">
         <header class="day-head">
           <div>
             <p class="eyebrow" style="color:${color}">Day ${S.day + 1} · ${fmtDate(day.date, { weekday: "long", day: "numeric", month: "long" })}</p>
-            <h2>${esc(CLUSTERS[day.cluster].name)}</h2>
-            <p class="muted small">${day.stops.length} stops${day.walk ? ` · ${day.walk.name} walk` : ""}</p>
+            <h2>${esc(day.title)}</h2>
+            <p class="muted small">${day.kind === "trip" ? `Out of London · ${esc(day.stops[0].from)}` : day.kind === "free" ? "No fixed plan, just ideas" : `${plural(day.stops.length, "stop")}${day.walk ? ` · ${esc(day.walk.name)} walk` : ""}`}</p>
           </div>
-          <button class="btn sm only-mobile" id="dayOnMap">${icon("map")}Map</button>
+          ${day.stops.length ? `<button class="btn sm only-mobile" id="dayOnMap">${icon("map")}Map</button>` : ""}
         </header>
         ${day.events.length ? `<div class="ev-row">${day.events.map((e) => `<span class="ev-chip">${icon("star")}${esc(e.name)}</span>`).join("")}</div>` : ""}
-        <ol class="timeline">${tl}</ol>
+        ${day.kind === "free" ? `<ul class="ideas">${day.ideas.map((x) => `<li>${icon("sun")}<span>${esc(x)}</span></li>`).join("")}</ul>` : `<ol class="timeline">${tl}</ol>`}
         <div class="day-foot">
           <div class="foot-row">${icon("moon")}<div>${ev}</div></div>
           ${day.walk ? `<div class="foot-row">${icon("walk")}<div><b>Walk it</b><span><button class="place-link inline" data-walk="${day.walk.id}">${esc(day.walk.name)}</button> (${day.walk.km} km) links several of today's stops.</span></div></div>` : ""}
@@ -425,13 +507,13 @@
     const chip = $(".daychip.on", body); if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
     showDay(day);
   }
-  function scrollPaneTop() { const tabs = $(".tabs", pane); if (tabs) tabs.scrollIntoView({ block: "start" }); }
+  function scrollPaneTop() { const bar = $(".daybar", pane); if (bar) bar.scrollIntoView({ block: "start" }); }
 
   function whyLine(p) {
     if (!p.matches || !p.matches.length) return p.must ? "Iconic must-see" : "";
     return (p.must ? "Must-see · " : "") + p.matches.map((t) => THEMES[t].label).join(", ");
   }
-  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=${p.cat === "daytrip" ? "transit" : "walking"}`;
 
   function bindFocus(root) {
     $$("[data-focus]", root).forEach((b) => b.onclick = () => focusPlace(b.dataset.focus));
@@ -452,7 +534,7 @@
       <ul class="plist">${shown.map((p) => `
         <li><button class="pitem" data-focus="${p.id}"><i class="dot" style="background:${CATEGORIES[p.cat].color}"></i>
           <span class="pitem-main"><span class="pitem-title">${esc(p.name)}${p.must ? '<span class="badge">Must-see</span>' : ""}</span>
-          <span class="meta">${esc(CLUSTERS[p.area].name)} · ${COST[p.cost]} · ${p.indoor === true ? "Indoors" : p.indoor === false ? "Outdoors" : "Indoors and out"}</span>
+          <span class="meta">${esc(areaName(p))} · ${COST[p.cost]} · ${p.indoor === true ? "Indoors" : p.indoor === false ? "Outdoors" : "Indoors and out"}</span>
           <span class="desc">${esc(p.desc)}</span></span></button></li>`).join("")}
       </ul>
       ${list.length > LIMIT ? `<button class="btn block" id="more">${S.exploreAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
@@ -618,7 +700,8 @@
       pts.push([p.lat, p.lng]);
     }
     day.events.filter((e) => !e.yearRound).forEach((e) => L.marker([e.lat, e.lng], { icon: pinIcon(icon("star"), "#d07a00", "small") }).bindPopup(`<div class="pop"><strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p></div>`).addTo(overlay));
-    fit(pts, 0.2);
+    if (pts.length) fit(pts, 0.2);
+    else fit([[51.53, -0.2], [51.48, -0.05]], 0);
   }
 
   function showWalk(w) {
@@ -676,9 +759,12 @@
     const chip = $("#locChip");
     const centre = { lat: 51.5074, lng: -0.1278 };
     let text;
-    if (km(lastPos, centre) > 40) text = `You're ${Math.round(km(lastPos, centre))} km from central London`;
+    const dayTrip = S.plan && S.plan.days[S.day].kind === "trip" ? S.plan.days[S.day].stops[0] : null;
+    if (dayTrip && km(lastPos, dayTrip) < 40) text = km(lastPos, dayTrip) < 1 ? `You're in ${dayTrip.name}` : `${fmtDist(km(lastPos, dayTrip))} to ${dayTrip.name}`;
+    else if (km(lastPos, centre) > 40) text = `You're ${Math.round(km(lastPos, centre))} km from central London`;
     else {
-      const pool = S.tab === "plan" && S.plan ? S.plan.days[S.day].stops : PLACES;
+      const dayStops = S.tab === "plan" && S.plan ? S.plan.days[S.day].stops.filter((p) => p.cat !== "daytrip" || km(lastPos, p) < 40) : [];
+      const pool = dayStops.length ? dayStops : PLACES;
       const near = pool.map((p) => ({ p, d: km(lastPos, p) })).sort((a, b) => a.d - b.d)[0];
       text = !near ? "Location found" : near.d < 0.06 ? `You're at ${near.p.name}` : `${fmtDist(near.d)} to ${near.p.name}`;
     }
@@ -699,7 +785,8 @@
       toast("Offline maps need the installed site. Reload the page once, then try again."); return;
     }
     if (!navigator.onLine) { toast("You're offline. Connect to the internet to save the map."); return; }
-    const pts = S.plan.days.flatMap((d) => d.stops.concat(d.evening.place ? [d.evening.place] : []));
+    const pts = S.plan.days.flatMap((d) => d.stops.concat(d.evening.place ? [d.evening.place] : [])).filter((p) => p.cat !== "daytrip");
+    if (!pts.length) pts.push(byId.trafalgar, byId.tower, byId.va);
     const lat = pts.map((p) => p.lat), lng = pts.map((p) => p.lng);
     const bb = { s: Math.min(...lat) - 0.01, n: Math.max(...lat) + 0.01, w: Math.min(...lng) - 0.015, e: Math.max(...lng) + 0.015 };
     const t2x = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z);
@@ -750,6 +837,7 @@
   // ═════════════ app bar, connectivity, boot ═════════════
   $("#homeBtn").onclick = () => { if (watchId !== null) stopLocate(); renderHome(); };
   $("#savedBtn").onclick = openSheet;
+  $("#helpBtn").onclick = renderGuide;
   $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
   updateSavedCount();
 
