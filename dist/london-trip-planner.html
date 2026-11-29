@@ -755,7 +755,7 @@ a { color: var(--accent); }
 
 /* ───── app bar ───── */
 .appbar { position: sticky; top: 0; z-index: 1000; height: calc(var(--appbar) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--navy); min-width: 0; }
+.brand { text-decoration: none; display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--navy); min-width: 0; }
 .brand-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logo { width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--accent); position: relative; flex-shrink: 0; }
 .logo::after { content: ""; position: absolute; left: -7px; right: -7px; top: 50%; height: 4px; margin-top: -2px; background: var(--navy); border-radius: 2px; }
@@ -862,6 +862,25 @@ a { color: var(--accent); }
 .guide-tips { padding: 16px 20px; border-radius: var(--r); background: var(--surface-2); }
 .guide-tips h2 { font-family: var(--font); font-size: 15px; letter-spacing: 0; margin-bottom: 8px; }
 .guide-tips ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+
+/* loading screen */
+.loader { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(900px 520px at 50% 30%, var(--accent-soft), transparent 70%), var(--bg); transition: opacity .35s; }
+.loader.out { opacity: 0; }
+body.loading { overflow: hidden; }
+.loader-card { width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.medallion { width: 148px; height: 148px; border-radius: 50%; display: grid; place-items: center; background: #fbf6ee; border: 4px solid var(--accent); box-shadow: inset 0 0 0 6px #fbf6ee, inset 0 0 0 8px color-mix(in oklab, var(--accent) 35%, #fbf6ee), var(--shadow); margin-bottom: 10px; }
+.l-icon { width: 92px; height: 92px; }
+.l-icon.pop { animation: pop .42s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { opacity: 0; transform: scale(.55) rotate(-10deg); } to { opacity: 1; transform: none; } }
+.loader h2 { font-size: clamp(22px, 4vw, 28px); }
+.l-line { min-height: 24px; color: var(--muted); font-weight: 500; }
+.l-line span { display: inline-block; }
+.l-line span.in { animation: lineIn .35s ease-out; }
+@keyframes lineIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.l-bar { width: 100%; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.l-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 70%, #f0a04b)); }
+.l-meta { width: 100%; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ───── results ───── */
 .results { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; height: calc(100dvh - var(--appbar) - env(safe-area-inset-top, 0px)); }
@@ -1062,9 +1081,9 @@ button.pitem:hover { background: var(--surface); }
 </style>
 
   <header class="appbar">
-    <button class="brand" id="homeBtn" aria-label="London Trip Planner, home">
+    <a class="brand" id="homeBtn" href="./" aria-label="London Trip Planner, home page">
       <span class="logo" aria-hidden="true"></span><span class="brand-text">London Trip Planner</span>
-    </button>
+    </a>
     <div class="appbar-actions">
       <button class="icon-btn" id="helpBtn" aria-label="How to use" title="How to use"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
       <button class="btn ghost" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="hide-xs">Saved</span><span class="count" id="savedCount" hidden>0</span></button>
@@ -2199,7 +2218,107 @@ const Engine = (() => {
   function wizNext() {
     store.set(K.last, S.answers);
     if (S.step < QUESTIONS.length) { S.step++; renderWizard(); }
-    else openResults();
+    else { showLoader(Number(S.answers.days)); openResults(); }
+  }
+
+  // ═════════════ LOADING SCREEN ═════════════
+  // A short, playful "building your plan" screen (3–5 s) shown after the wizard.
+  // The real plan and map render underneath it, so they're ready when it fades.
+  const L_RED = "#c8102e", L_NAVY = "#14284b", L_GOLD = "#e3a812", L_BLUE = "#4b8fd1", L_DARK = "#1f1d1a", L_SKIN = "#f2c9a0", L_WIN = "#dff0fb";
+  const LONDON_ICONS = [
+    ["Big Ben", `<rect x="25" y="20" width="14" height="36" fill="${L_NAVY}"/><path d="M25 20 L32 4 L39 20z" fill="${L_NAVY}"/><rect x="23" y="17" width="18" height="4" rx="1" fill="${L_GOLD}"/><circle cx="32" cy="29" r="5" fill="${L_GOLD}"/><path d="M32 26v3l2 1.5" stroke="${L_NAVY}" stroke-width="1.4" fill="none" stroke-linecap="round"/><rect x="29" y="38" width="6" height="7" rx="3" fill="${L_WIN}"/><rect x="20" y="55" width="24" height="5" rx="1" fill="${L_NAVY}"/>`],
+    ["Double-decker bus", `<rect x="6" y="12" width="52" height="38" rx="7" fill="${L_RED}"/><rect x="11" y="17" width="42" height="9" rx="2" fill="${L_WIN}"/><rect x="11" y="31" width="30" height="9" rx="2" fill="${L_WIN}"/><rect x="45" y="31" width="8" height="15" rx="1.5" fill="${L_WIN}"/><rect x="6" y="27.5" width="52" height="2" fill="#a00c24"/><circle cx="18" cy="50" r="5.5" fill="${L_DARK}"/><circle cx="46" cy="50" r="5.5" fill="${L_DARK}"/><circle cx="18" cy="50" r="2" fill="#bbb"/><circle cx="46" cy="50" r="2" fill="#bbb"/>`],
+    ["Red phone box", `<rect x="19" y="5" width="26" height="6" rx="3" fill="${L_RED}"/><rect x="21" y="10" width="22" height="48" rx="1.5" fill="${L_RED}"/><rect x="24" y="13" width="16" height="4" fill="${L_DARK}"/><rect x="25" y="20" width="14" height="27" fill="${L_WIN}"/><path d="M29.7 20v27M34.3 20v27M25 26.7h14M25 33.4h14M25 40.1h14" stroke="${L_RED}" stroke-width="1.4"/><rect x="18" y="57" width="28" height="3" rx="1" fill="#8a0a1f"/>`],
+    ["Tower Bridge", `<path d="M2 52c5 0 5 3 10 3s5-3 10-3 5 3 10 3 5-3 10-3 5 3 10 3 5-3 10-3" stroke="${L_BLUE}" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="14" y="16" width="10" height="34" fill="#8a96a8"/><rect x="40" y="16" width="10" height="34" fill="#8a96a8"/><path d="M13 16l6-9 6 9zM39 16l6-9 6 9z" fill="${L_NAVY}"/><rect x="24" y="19" width="16" height="4" fill="${L_NAVY}"/><rect x="2" y="38" width="60" height="4" fill="${L_NAVY}"/><rect x="17" y="24" width="4" height="6" rx="2" fill="${L_WIN}"/><rect x="43" y="24" width="4" height="6" rx="2" fill="${L_WIN}"/><path d="M2 36q6-10 12-14M62 36q-6-10-12-14" stroke="${L_NAVY}" stroke-width="2" fill="none"/>`],
+    ["London Eye", `<circle cx="32" cy="27" r="20" fill="none" stroke="${L_NAVY}" stroke-width="2.5"/><path d="M32 7v40M12 27h40M17.9 12.9l28.2 28.2M46.1 12.9L17.9 41.1" stroke="${L_NAVY}" stroke-width="1" opacity=".55"/><g fill="${L_BLUE}"><circle cx="32" cy="7" r="2.6"/><circle cx="52" cy="27" r="2.6"/><circle cx="32" cy="47" r="2.6"/><circle cx="12" cy="27" r="2.6"/><circle cx="46.1" cy="12.9" r="2.6"/><circle cx="46.1" cy="41.1" r="2.6"/><circle cx="17.9" cy="41.1" r="2.6"/><circle cx="17.9" cy="12.9" r="2.6"/></g><path d="M32 27L22 59M32 27l10 32" stroke="${L_NAVY}" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="27" r="3" fill="${L_RED}"/>`],
+    ["Black cab", `<path d="M8 44v-9c0-3 2-5 5-6l6-11c1-2 3-3 5-3h16c2 0 4 1 5 3l6 11c3 1 5 3 5 6v9z" fill="${L_DARK}"/><path d="M21 27l4-8h6v8zM35 19h5l4 8h-9z" fill="${L_WIN}"/><rect x="27" y="11" width="10" height="4" rx="1.5" fill="${L_GOLD}"/><circle cx="18" cy="45" r="6" fill="#3a3733"/><circle cx="46" cy="45" r="6" fill="#3a3733"/><circle cx="18" cy="45" r="2.4" fill="#bbb"/><circle cx="46" cy="45" r="2.4" fill="#bbb"/><rect x="52" y="34" width="5" height="3" rx="1" fill="${L_GOLD}"/>`],
+    ["Royal guard", `<path d="M20 28c0-14 5-22 12-22s12 8 12 22z" fill="${L_DARK}"/><rect x="24" y="27" width="16" height="13" rx="6" fill="${L_SKIN}"/><path d="M24 34q8 7 16 0" stroke="${L_GOLD}" stroke-width="1.6" fill="none"/><path d="M18 60v-12c0-5 6-8 14-8s14 3 14 8v12z" fill="${L_RED}"/><path d="M32 41v19" stroke="${L_GOLD}" stroke-width="1.5" stroke-dasharray="1.5 3"/><rect x="18" y="51" width="28" height="3" fill="#f5f5f5"/>`],
+    ["Crown", `<path d="M10 46l-3-26 13 11 12-19 12 19 13-11-3 26z" fill="${L_GOLD}"/><rect x="10" y="46" width="44" height="8" rx="2" fill="#c98f0a"/><circle cx="32" cy="12" r="3" fill="${L_GOLD}"/><circle cx="7" cy="20" r="2.6" fill="${L_GOLD}"/><circle cx="57" cy="20" r="2.6" fill="${L_GOLD}"/><circle cx="32" cy="36" r="4" fill="${L_RED}"/><circle cx="20" cy="39" r="2.6" fill="${L_BLUE}"/><circle cx="44" cy="39" r="2.6" fill="${L_BLUE}"/><circle cx="21" cy="50" r="1.8" fill="#fff"/><circle cx="32" cy="50" r="1.8" fill="#fff"/><circle cx="43" cy="50" r="1.8" fill="#fff"/>`],
+    ["Cup of tea", `<path d="M14 26h30v12c0 9-7 15-15 15s-15-6-15-15z" fill="#fff" stroke="${L_NAVY}" stroke-width="2.5"/><path d="M44 30h3a6 6 0 0 1 0 12h-4" fill="none" stroke="${L_NAVY}" stroke-width="2.5"/><ellipse cx="29" cy="56" rx="22" ry="3.5" fill="${L_NAVY}"/><rect x="14" y="30" width="30" height="4" fill="${L_BLUE}" opacity=".6"/><path d="M22 20c-3-3 3-5 0-9M30 20c-3-3 3-5 0-9M38 20c-3-3 3-5 0-9" stroke="#9aa3ad" stroke-width="2" fill="none" stroke-linecap="round"/>`],
+    ["Umbrella", `<path d="M6 32a26 22 0 0 1 52 0c-4-3-9-3-13 0-4-3-9-3-13 0-4-3-9-3-13 0-4-3-9-3-13 0z" fill="${L_NAVY}"/><path d="M32 10v-3" stroke="${L_NAVY}" stroke-width="2.5" stroke-linecap="round"/><path d="M32 32v20a5 5 0 0 1-10 0" fill="none" stroke="${L_DARK}" stroke-width="3" stroke-linecap="round"/><g fill="${L_BLUE}"><path d="M12 44l-2 5a2 2 0 0 0 4 0z"/><path d="M48 48l-2 5a2 2 0 0 0 4 0z"/><path d="M56 40l-2 5a2 2 0 0 0 4 0z"/></g>`],
+  ];
+  const LOADING_LINES = [
+    "Minding the gap", "Polishing the Crown Jewels", "Brewing a proper cuppa", "Counting red buses",
+    "Asking a Beefeater for directions", "Timing the Changing of the Guard", "Queueing very politely",
+    "Charting the Thames", "Checking the weather (bring a brolly)", "Winding up Big Ben",
+    "Shooing pigeons from Trafalgar Square", "Saving you a seat in the West End", "Folding the Tube map",
+    "Finding the cosiest pubs", "Hailing a black cab", "Plotting your walking routes", "Raising Tower Bridge",
+    "Warming up the scones", "Spinning the London Eye", "Checking which markets are open",
+  ];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function showLoader(nDays) {
+    const total = 2350 + Math.random() * 2000;                  // + 0.65 s finish = 3–5 seconds on screen
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // uneven progress: random pauses and bursts, ending exactly at 100%
+    const marks = [[0, 0]];
+    const n = 4 + Math.floor(Math.random() * 3);
+    const times = Array.from({ length: n }, () => 0.08 + Math.random() * 0.8).sort((a, b) => a - b);
+    let acc = 0;
+    times.forEach((t) => { acc += (100 - acc) * (0.18 + Math.random() * 0.32); marks.push([t, Math.min(acc, 96)]); });
+    marks.push([0.94, 97 + Math.random() * 2], [1, 100]);
+    const progressAt = (f) => {
+      for (let i = 1; i < marks.length; i++) {
+        if (f <= marks[i][0]) {
+          const [t0, p0] = marks[i - 1], [t1, p1] = marks[i];
+          const k = (f - t0) / (t1 - t0 || 1);
+          return p0 + (p1 - p0) * (1 - (1 - k) ** 3);
+        }
+      }
+      return 100;
+    };
+
+    const el = document.createElement("div");
+    el.className = "loader";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `
+      <div class="loader-card">
+        <div class="medallion"><svg class="l-icon" viewBox="0 0 64 64" aria-hidden="true"></svg></div>
+        <h2>Building your London plan</h2>
+        <p class="l-line"><span></span></p>
+        <div class="l-bar" aria-hidden="true"><i></i></div>
+        <p class="l-meta"><span class="l-days"></span><span class="l-pct">0%</span></p>
+      </div>`;
+    document.body.appendChild(el);
+    document.body.classList.add("loading");
+    const svg = $(".l-icon", el), line = $(".l-line span", el), bar = $(".l-bar i", el), pct = $(".l-pct", el), daysEl = $(".l-days", el);
+
+    let icons = shuffle(LONDON_ICONS), ii = 0;
+    const nextIcon = () => {
+      if (ii >= icons.length) { const last = icons[icons.length - 1]; icons = shuffle(LONDON_ICONS); if (icons[0] === last) icons.push(icons.shift()); ii = 0; }
+      const [name, art] = icons[ii++];
+      svg.innerHTML = art; svg.setAttribute("aria-label", name);
+      if (!reduce) { svg.classList.remove("pop"); void svg.offsetWidth; svg.classList.add("pop"); }
+    };
+    let lines = shuffle(LOADING_LINES), li = 0;
+    const nextLine = () => {
+      line.textContent = lines[li++ % lines.length] + "…";
+      if (!reduce) { line.classList.remove("in"); void line.offsetWidth; line.classList.add("in"); }
+    };
+    nextIcon(); nextLine();
+
+    let iconTimer, lineTimer;
+    const loopIcon = () => { iconTimer = setTimeout(() => { nextIcon(); loopIcon(); }, 550 + Math.random() * 350); };
+    const loopLine = () => { lineTimer = setTimeout(() => { nextLine(); loopLine(); }, 850 + Math.random() * 450); };
+    loopIcon(); loopLine();
+
+    const t0 = performance.now();
+    const tick = (now) => {
+      const f = Math.min(1, (now - t0) / total);
+      const p = progressAt(f);
+      bar.style.width = p.toFixed(1) + "%";
+      pct.textContent = Math.floor(p) + "%";
+      daysEl.textContent = `Planned ${Math.min(nDays, Math.floor((p / 100) * nDays + 0.0001))} of ${plural(nDays, "day")}`;
+      if (f < 1) { requestAnimationFrame(tick); return; }
+      clearTimeout(iconTimer); clearTimeout(lineTimer);
+      line.textContent = "Your plan is ready";
+      setTimeout(() => {
+        el.classList.add("out");
+        setTimeout(() => { el.remove(); document.body.classList.remove("loading"); if (map) map.invalidateSize(); }, reduce ? 0 : 350);
+      }, 300);
+    };
+    requestAnimationFrame(tick);
   }
 
   // ═════════════ RESULTS ═════════════
@@ -2684,7 +2803,10 @@ const Engine = (() => {
   }
 
   // ═════════════ app bar, connectivity, boot ═════════════
-  $("#homeBtn").onclick = () => { if (watchId !== null) stopLocate(); renderHome(); };
+  // the logo is a real link to the main page; inside the claude.ai viewer it redraws home instead
+  $("#homeBtn").onclick = (e) => {
+    if (ARTIFACT || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { if (ARTIFACT) { e.preventDefault(); if (watchId !== null) stopLocate(); renderHome(); } return; }
+  };
   $("#savedBtn").onclick = openSheet;
   $("#helpBtn").onclick = renderGuide;
   $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };

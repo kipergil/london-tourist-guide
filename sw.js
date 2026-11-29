@@ -1,7 +1,7 @@
 /* London Trip Planner — service worker.
  * App files are precached so the app opens offline. Map tiles, map fonts and
  * web fonts are cached as they're used (and by "Save map offline"). */
-const VERSION = "v4-2026-11-29";
+const VERSION = "v5-2026-11-29";
 const APP_CACHE = `ltg-app-${VERSION}`;
 const MAP_CACHE = "ltg-map-v1";     // kept across app updates
 const FONT_CACHE = "ltg-fonts-v1";
