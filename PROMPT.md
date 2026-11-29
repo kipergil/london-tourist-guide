@@ -2,7 +2,7 @@
 
 Copy the prompt below into any capable LLM / coding assistant. Replace the
 `{{PLACEHOLDERS}}` (city, trip length, etc.). The London app in this repo was
-built from this exact prompt with `{{CITY}} = London` and `{{MIN_DAYS}}–{{MAX_DAYS}} = 4–6`.
+built from this exact prompt with `{{CITY}} = London` and `{{MIN_DAYS}}–{{MAX_DAYS}} = 1–30`.
 
 ---
 
