@@ -49,6 +49,11 @@
     route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+    share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -208,7 +213,7 @@
       ["list", "Follow your days", `Each day has its own tab. Stops are in walking order with rough times, a lunch idea and an evening plan. Tap a place name to see it on the map, or <b>Directions</b> for walking directions. Stays of a week or more include day trips out of London and a free day each week.`],
       ["map", "Use the map", `On a phone, switch between <b>Plan</b> and <b>Map</b> at the bottom of the screen. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
-      ["bookmark", "Save and compare plans", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device, so clearing your browser data removes them.`],
+      ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
@@ -454,7 +459,8 @@
   }
 
   // ═════════════ RESULTS ═════════════
-  function openResults() {
+  function openResults(shared = false) {
+    S.shared = shared;
     S.plan = buildPlan(S.answers);
     store.set(K.last, S.answers);
     S.tab = "plan"; S.day = 0; S.exploreCat = "all"; S.exploreAll = false;
@@ -469,8 +475,8 @@
     const t = currentTrip();
     pane.innerHTML = `
       <header class="trip-head">
-        <p class="eyebrow">${t ? "Saved trip" : "Your plan"}</p>
-        <h1 class="trip-title">${esc(t ? t.name : autoName(a))}</h1>
+        <p class="eyebrow">${t ? "Saved trip" : S.shared ? "Shared with you" : "Your plan"}</p>
+        <h1 class="trip-title">${esc(planName())}</h1>
         <p class="trip-meta">${esc(tripSummary(a))}</p>
         <div class="tags">${a.themes.map((x) => `<span class="tag">${esc(THEMES[x].label)}</span>`).join("")}</div>
         <div class="row-actions" id="headActions"></div>
@@ -493,7 +499,9 @@
     const saved = t && sameAnswers(t.answers, S.answers);
     box.innerHTML = `
       <button class="btn ${saved ? "" : "primary"}" id="saveBtn" ${saved ? "disabled" : ""}>${icon(saved ? "check" : "bookmark")}${saved ? "Saved" : t ? "Save changes" : "Save this plan"}</button>
+      <button class="btn" id="shareBtn">${icon("share")}Share</button>
       <button class="btn" id="editBtn">${icon("edit")}Change answers</button>`;
+    $("#shareBtn").onclick = openShare;
     $("#saveBtn").onclick = () => {
       if (t && !saved) {
         setTrips(trips().map((x) => x.id === t.id ? { ...x, answers: { ...S.answers }, savedAt: Date.now() } : x));
@@ -503,11 +511,91 @@
     $("#editBtn").onclick = () => { S.step = QUESTIONS.length; renderWizard(); };
   }
 
+  // ── sharing: a link carries the answers; the plan is rebuilt from them on open
+  const SITE = "https://london-tourist-guide.vercel.app/";
+  const planName = () => { const t = currentTrip(); return t ? t.name : S.shared && S.sharedName ? S.sharedName : autoName(S.answers); };
+  const SHARE_KEYS = { days: "d", start: "s", themes: "t", pace: "p", setting: "in", budget: "b", evenings: "e", company: "c", events: "ev" };
+
+  function shareUrl() {
+    const a = S.answers;
+    const q = new URLSearchParams();
+    Object.entries(SHARE_KEYS).forEach(([k, short]) => q.set(short, k === "themes" ? a.themes.join(",") : String(a[k])));
+    const name = planName();
+    if (name !== autoName(a)) q.set("n", name.slice(0, 60));
+    const base = ARTIFACT || !location.protocol.startsWith("http") ? SITE : location.origin + location.pathname;
+    return `${base}#plan&${q.toString()}`;
+  }
+
+  // read a shared link; returns answers (validated) or null
+  function readSharedLink() {
+    if (!location.hash.startsWith("#plan&")) return null;
+    const q = new URLSearchParams(location.hash.slice(6));
+    const a = { ...DEFAULTS };
+    const allowed = (key, v) => { const qq = QUESTIONS.find((x) => x.key === key); return qq.options.some((o) => String(o.v) === v); };
+    a.days = clampDays(q.get("d"));
+    const st = q.get("s");
+    if (st && /^\d{4}-\d{2}-\d{2}$/.test(st) && !isNaN(parseDate(st))) a.start = st;
+    a.themes = (q.get("t") || "").split(",").filter((t) => t in THEMES);
+    [["pace", "p"], ["setting", "in"], ["budget", "b"], ["evenings", "e"], ["company", "c"], ["events", "ev"]].forEach(([k, sh]) => { const v = q.get(sh); if (v && allowed(k, v)) a[k] = v; });
+    const name = (q.get("n") || "").trim().slice(0, 60);
+    return { answers: a, name };
+  }
+
+  function shareSummary() {
+    const lines = [`${planName()} (${tripSummary(S.answers)})`, ""];
+    S.plan.days.forEach((d) => {
+      const when = fmtDate(d.date, { weekday: "short", day: "numeric", month: "short" });
+      const what = d.kind === "free" ? "Free day" : d.stops.map((p) => p.name).join(", ");
+      lines.push(`Day ${d.i + 1}, ${when}: ${d.kind === "city" ? d.title + " – " : ""}${what}${d.evening.place ? `. Evening: ${d.evening.place.name}` : ""}`);
+    });
+    lines.push("", `Open it with the map: ${shareUrl()}`);
+    return lines.join("\n");
+  }
+
+  async function copyText(text, okMsg) {
+    try { await navigator.clipboard.writeText(text); toast(okMsg); }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+      ta.remove();
+      toast(ok ? okMsg : "Couldn't copy. Select the link above and copy it yourself.");
+    }
+  }
+
+  function openShare() {
+    const url = shareUrl();
+    const short = `My London trip plan: ${planName()}. Have a look:`;
+    const canNative = !!navigator.share && !ARTIFACT;
+    $("#shareBody").innerHTML = `
+      <p class="muted small">Friends see the same plan and map, and can save their own copy. Saved plans and your location are never included.</p>
+      <label class="field"><span>Link to this plan</span><input id="shareLink" readonly value="${esc(url)}"></label>
+      <div class="share-grid">
+        ${canNative ? `<button class="share-opt" id="shNative">${icon("share")}<span>Share…</span></button>` : ""}
+        <button class="share-opt" id="shCopy">${icon("link")}<span>Copy link</span></button>
+        <a class="share-opt" id="shWa" href="https://wa.me/?text=${encodeURIComponent(short + " " + url)}" target="_blank" rel="noopener">${icon("chat")}<span>WhatsApp</span></a>
+        <a class="share-opt" id="shMail" href="mailto:?subject=${encodeURIComponent("London trip plan: " + planName())}&body=${encodeURIComponent(shareSummary())}">${icon("mail")}<span>Email</span></a>
+        <button class="share-opt" id="shText">${icon("copy")}<span>Copy as text</span></button>
+      </div>`;
+    const dlg = $("#shareDialog");
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    $("#shareLink").onclick = (e) => e.target.select();
+    $("#shCopy").onclick = () => copyText(url, "Link copied. Paste it to your friends.");
+    $("#shText").onclick = () => copyText(shareSummary(), "Plan copied as text.");
+    const n = $("#shNative");
+    if (n) n.onclick = async () => {
+      try { await navigator.share({ title: `London trip plan: ${planName()}`, text: short, url }); dlg.close(); }
+      catch (e) { if (e && e.name !== "AbortError") toast("Sharing didn't work here. Copy the link instead."); }
+    };
+  }
+  $("#shareClose").onclick = () => $("#shareDialog").close();
+
   // ── save dialog
   function openSaveDialog() {
     const dlg = $("#saveDialog");
     const input = $("#tripName");
-    input.value = autoName(S.answers);
+    input.value = planName();
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     input.select();
   }
@@ -952,5 +1040,11 @@
   }
 
   window.__ltg = { S, buildPlan, renderHome, openResults };
-  renderHome();
+  const shared = ARTIFACT ? null : readSharedLink();
+  if (shared) {
+    S.answers = shared.answers; S.tripId = null; S.sharedName = shared.name;
+    history.replaceState(null, "", location.pathname + location.search);
+    openResults(true);
+    toast("A friend shared this plan with you. Save it to keep it.");
+  } else renderHome();
 })();

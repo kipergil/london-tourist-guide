@@ -16,6 +16,7 @@ New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app u
 ### Features
 
 - **Saved trips**: save any plan in the browser, start a new plan with different choices, and switch between them. Plans are stored in `localStorage` on the device.
+- **Share with friends**: share a plan by the system share menu, link, WhatsApp, email or as text. The link carries only the answers (`#plan&d=5&s=2026-12-04&t=art,royal&…`), and the plan is rebuilt from them when a friend opens it.
 - **Detailed map**: [OpenFreeMap](https://openfreemap.org) vector maps with roads, parks, the Thames and stations. The layers button switches between *detailed* and *simple*, and dark mode gets a dark map.
 - **Your location on demand**: the target button shows and follows your position, with the distance to the nearest stop of the selected day.
 - **Works offline**: a service worker caches the app. **Save map offline** downloads the map around your plan, and every map area you view is cached too.
