@@ -16,6 +16,10 @@
   --label: #7a6f60;
   --ev-bg: #fff4d6;
   --ev-fg: #7a5600;
+  --kofi: #29abe0;
+  --kofi-ink: #ffffff;
+  --kofi-bg: #eaf6fc;
+  --kofi-heart: #ff5e5b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -23,6 +27,7 @@
     --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
     --shadow: 0 1px 2px rgba(0,0,0,.4);
     --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+    --kofi: #4cc0ee; --kofi-ink: #06202c; --kofi-bg: #15303d; --kofi-heart: #ff7a77;
     color-scheme: dark;
   }
 }
@@ -31,6 +36,7 @@
   --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
   --shadow: 0 1px 2px rgba(0,0,0,.4);
   --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+  --kofi: #4cc0ee; --kofi-ink: #06202c; --kofi-bg: #15303d; --kofi-heart: #ff7a77;
   color-scheme: dark;
 }
 
@@ -116,6 +122,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .badge { background: var(--accent); color: var(--accent-ink); font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; vertical-align: 1px; }
 details summary { cursor: pointer; font-weight: 600; margin: 12px 0; }
 h4 { margin: 4px 0; }
+
+/* Ko-fi support box */
+.kofi { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding: 14px 16px; border-radius: var(--radius); background: var(--kofi-bg); border: 1px solid color-mix(in oklab, var(--kofi) 30%, transparent); }
+.kofi-cup { color: var(--kofi); flex-shrink: 0; }
+.kofi-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
+.kofi-text span { color: var(--muted); }
+.kofi-btn { background: var(--kofi); color: var(--kofi-ink); font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+.kofi-btn:hover { filter: brightness(1.06); }
+.kofi-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media print { .kofi { display: none; } }
 
 /* Map bits */
 #map.basemap-only { background: var(--land); }

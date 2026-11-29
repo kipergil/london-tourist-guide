@@ -345,6 +345,13 @@
 
   // ───────────────────────── Wizard ─────────────────────────
   const panel = $("#panel");
+  const KOFI_URL = "https://ko-fi.com/kipergil";
+  const kofiBox = () => `
+    <aside class="kofi" aria-label="Support this app">
+      <svg class="kofi-cup" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8z" fill="currentColor"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2l-2.3-2.1a1.4 1.4 0 0 1 2-2l.3.3.3-.3a1.4 1.4 0 0 1 2 2L10 15.2z" fill="var(--kofi-heart)"/></svg>
+      <div class="kofi-text"><b>Enjoying the planner?</b><span>It's free to use. If it helped your trip, you can buy me a coffee.</span></div>
+      <a class="kofi-btn" href="${KOFI_URL}" target="_blank" rel="noopener">Support on Ko-fi</a>
+    </aside>`;
 
   function renderWizard() {
     const q = QUESTIONS[step];
@@ -370,7 +377,7 @@
           <button class="btn ghost" id="back" ${step === 0 ? "disabled" : ""}>Back</button>
           <button class="btn primary" id="next" ${canNext ? "" : "disabled"}>${step === QUESTIONS.length - 1 ? "Build my guide ✨" : "Next"}</button>
         </div>
-      </div>`;
+      </div>${kofiBox()}`;
 
     panel.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
       const raw = b.dataset.v;
@@ -424,7 +431,7 @@
           ${["itinerary", "explore", "walks", "events"].map((t) => `<button role="tab" class="tab ${t === tab ? "on" : ""}" data-t="${t}" aria-selected="${t === tab}">${{ itinerary: "Itinerary", explore: "Explore", walks: "Walks", events: "Events" }[t]}</button>`).join("")}
         </nav>
         <div id="tabBody"></div>
-      </div>`;
+      </div>${kofiBox()}`;
     panel.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => renderResults(b.dataset.t)));
     $("#edit").addEventListener("click", () => { step = 0; renderWizard(); showPlaces(PLACES); });
     if ($("#print")) $("#print").addEventListener("click", () => { if (tab !== "itinerary") renderResults("itinerary"); setTimeout(() => window.print(), 100); });
