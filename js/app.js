@@ -235,11 +235,40 @@
   }
 
   // ───────────────────────── Map ─────────────────────────
-  const map = L.map("map", { zoomControl: true }).setView([51.507, -0.13], 12);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, className: "osm-tiles",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
+  const OFFLINE = !!window.LTG_ARTIFACT;
+  const map = L.map("map", { zoomControl: true, maxZoom: 18 }).setView([51.507, -0.13], 12);
+  map.getContainer().classList.add(OFFLINE ? "basemap-only" : "with-tiles");
+
+  // built-in base map (always drawn; visible where tiles are unavailable)
+  if (typeof BASEMAP !== "undefined") {
+    Object.entries(BASEMAP.parks).forEach(([name, ring]) => {
+      const poly = L.polygon(ring, { className: "bm-park", weight: 0, interactive: OFFLINE }).addTo(map);
+      if (OFFLINE) poly.bindTooltip(name, { sticky: true });
+    });
+    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
+    const setRiverWidth = () => {
+      const z = map.getZoom();
+      const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** z; // metres per pixel
+      river.setStyle({ weight: Math.max(3, 220 / mpp) });
+    };
+    const setZoomClass = () => map.getContainer().classList.toggle("z-low", map.getZoom() < 13);
+    map.on("zoomend", () => { setRiverWidth(); setZoomClass(); }); setRiverWidth(); setZoomClass();
+    if (OFFLINE) {
+      Object.entries(CLUSTERS).forEach(([k, c]) => {
+        const ps = PLACES.filter((p) => p.area === k);
+        if (!ps.length) return;
+        const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
+        L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-label", html: `<span>${c.name.split(/,| &/)[0]}</span>`, iconSize: [120, 16], iconAnchor: [60, -10] }) }).addTo(map);
+      });
+      map.attributionControl.addAttribution("Schematic base map · use “Open in Google Maps” for street detail");
+    }
+  }
+  if (!OFFLINE) {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, className: "osm-tiles",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+  }
 
   const layer = L.layerGroup().addTo(map);
   const markers = {};
@@ -388,7 +417,7 @@
           <div><h2>Your London guide</h2><p class="summary">${summaryChips()}</p></div>
           <div class="res-actions">
             <button class="btn ghost small" id="edit">Edit answers</button>
-            <button class="btn ghost small" id="print">Print</button>
+            ${window.LTG_ARTIFACT ? "" : '<button class="btn ghost small" id="print">Print</button>'}
           </div>
         </div>
         <nav class="tabs" role="tablist">
@@ -398,7 +427,7 @@
       </div>`;
     panel.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => renderResults(b.dataset.t)));
     $("#edit").addEventListener("click", () => { step = 0; renderWizard(); showPlaces(PLACES); });
-    $("#print").addEventListener("click", () => { if (tab !== "itinerary") renderResults("itinerary"); setTimeout(() => window.print(), 100); });
+    if ($("#print")) $("#print").addEventListener("click", () => { if (tab !== "itinerary") renderResults("itinerary"); setTimeout(() => window.print(), 100); });
     ({ itinerary: renderItinerary, explore: renderExplore, walks: renderWalks, events: renderEvents })[tab]();
   }
 

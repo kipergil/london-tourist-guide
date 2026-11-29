@@ -1,0 +1,1776 @@
+<title>London Trip Planner</title>
+<meta name="description" content="A personalised, thematic London guide for first-time visitors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+</style>
+<style>
+:root {
+  --bg: #f6f3ee;
+  --surface: #ffffff;
+  --ink: #1d1b19;
+  --muted: #6b665f;
+  --line: #e4ded4;
+  --accent: #c8102e;      /* London red */
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe9ec;
+  --navy: #0b2545;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+  --radius: 14px;
+  --land: #efe9df;
+  --water: #9cc3e0;
+  --park: #c5dfb4;
+  --label: #7a6f60;
+  --ev-bg: #fff4d6;
+  --ev-fg: #7a5600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14130f; --surface: #1e1c18; --ink: #f0ece4; --muted: #a59f94; --line: #34302a;
+    --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14130f; --surface: #1e1c18; --ink: #f0ece4; --muted: #a59f94; --line: #34302a;
+  --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+  --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; overflow-x: hidden; }
+h2, h3, .brand { font-family: Fraunces, Georgia, serif; letter-spacing: -.01em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.top { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.brand { font-size: 20px; font-weight: 700; color: var(--navy); }
+.logo { color: var(--accent); }
+.tag { margin: 0; color: var(--muted); font-size: 14px; }
+
+.layout { display: grid; grid-template-columns: minmax(380px, 520px) 1fr; height: calc(100vh - 57px); }
+.panel { overflow-y: auto; padding: 24px; border-right: 1px solid var(--line); }
+.mapwrap { position: relative; }
+#map { position: absolute; inset: 0; background: var(--bg); }
+
+/* Wizard */
+.progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.progress div { height: 100%; background: var(--accent); transition: width .3s; }
+.stepno { color: var(--muted); font-size: 13px; margin: 14px 0 4px; }
+.wizard h2 { font-size: 26px; margin: 0 0 6px; line-height: 1.2; }
+.sub { color: var(--muted); margin: 0 0 12px; }
+.opts { display: grid; gap: 10px; margin: 18px 0; }
+.opts.multi { grid-template-columns: 1fr 1fr; }
+.opt { text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, transform .1s; }
+.opt:hover { border-color: var(--accent); }
+.opt:active { transform: scale(.99); }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt-l { font-weight: 600; }
+.opt-d { color: var(--muted); font-size: 13px; }
+.date { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); margin: 18px 0; width: 100%; }
+.nav { display: flex; justify-content: space-between; margin-top: 10px; }
+
+.btn { border: 1.5px solid var(--line); background: var(--surface); padding: 9px 16px; border-radius: 999px; font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:not(:disabled):hover { border-color: var(--accent); }
+
+/* Results */
+.res-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.res-head h2 { margin: 0; font-size: 24px; }
+.summary { margin: 4px 0 0; font-size: 13px; }
+.res-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.tabs { display: flex; gap: 4px; margin: 18px 0 14px; border-bottom: 1px solid var(--line); }
+.tab { background: none; border: 0; padding: 8px 12px; border-bottom: 2.5px solid transparent; color: var(--muted); font-weight: 600; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+
+.day { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border-left: 5px solid var(--day); padding: 16px 16px 12px; margin-bottom: 16px; }
+.day header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.daynum { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--day); }
+.day h3 { margin: 0; font-size: 19px; }
+.day header p { margin: 0; font-size: 13px; }
+.timeline { list-style: none; padding: 0; margin: 12px 0 6px; }
+.timeline li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; }
+.timeline .time { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); padding-top: 9px; }
+.timeline .move { display: block; padding-left: 56px; font-size: 12px; color: var(--muted); margin: 0 0 2px; }
+.timeline .lunch > span:last-child { padding: 8px 0; font-size: 14px; }
+.stop-btn, .pitem { text-align: left; display: flex; gap: 10px; align-items: flex-start; width: 100%; background: none; border: 0; border-radius: 10px; padding: 8px; }
+.stop-btn:hover, button.pitem:hover { background: var(--accent-soft); }
+.stop-main, .pitem > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+.why { font-size: 12px; color: var(--accent); font-weight: 600; }
+.tip, .desc { font-size: 13px; color: var(--muted); }
+.evening, .walknote { font-size: 14px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; }
+.evchips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.evchip { background: var(--ev-bg); color: var(--ev-fg); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.disclaimer { font-size: 12px; color: var(--muted); margin-top: 18px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.chip.on { border-color: var(--accent); background: var(--accent-soft); }
+.plist { list-style: none; padding: 0; margin: 8px 0 12px; }
+.plist li { border-bottom: 1px solid var(--line); }
+.badge { background: var(--accent); color: var(--accent-ink); font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; vertical-align: 1px; }
+details summary { cursor: pointer; font-weight: 600; margin: 12px 0; }
+h4 { margin: 4px 0; }
+
+/* Map bits */
+#map.basemap-only { background: var(--land); }
+.z-low .area-label { display: none; }
+.bm-water { stroke: var(--water); fill: none; }
+.bm-park { fill: var(--park); fill-opacity: 1; }
+.area-label span { display: block; text-align: center; font: 600 11px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--label); white-space: nowrap; text-shadow: 0 0 3px var(--land); pointer-events: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .osm-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+}
+:root[data-theme="dark"] .osm-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+.legend { background: var(--surface); color: var(--ink); padding: 8px 10px; border-radius: 10px; box-shadow: var(--shadow); font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.num-marker span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font: 700 13px Inter, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.num-marker span.ev { width: 24px; height: 24px; background: #e0a000; }
+.pop p { margin: 6px 0; }
+.pop-meta { color: #666; font-size: 12px; }
+.pop-tip { font-size: 12px; }
+
+/* Mobile */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .mapwrap { height: 50vh; order: -1; position: relative; }
+  .panel { border-right: 0; padding: 16px; overflow: visible; }
+  .top { padding: 12px 16px; }
+  .opts.multi { grid-template-columns: 1fr; }
+  .res-head { flex-direction: column; }
+  .legend { display: none; }
+}
+
+/* Print */
+@media print {
+  .top, .mapwrap, .tabs, .res-actions, .day header .btn { display: none !important; }
+  .layout { display: block; height: auto; }
+  .panel { overflow: visible; border: 0; }
+  .day { box-shadow: none; break-inside: avoid; border: 1px solid #ccc; border-left: 5px solid var(--day); }
+}
+
+</style>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">◉</span> London Trip Planner</div>
+  <p class="tag">A themed guide &amp; itinerary for your first 4–6 days in London</p>
+</header>
+<main class="layout">
+  <section id="panel" class="panel" aria-live="polite"></section>
+  <section class="mapwrap"><div id="map" aria-label="Map of London places"></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>window.LTG_ARTIFACT = true;</script>
+<script>
+/* London Tourist Guide — curated dataset.
+ * Opening days, prices and event dates change: always verify before visiting.
+ * days: weekdays open (0 = Sunday). Omitted = open daily.
+ * cost: 0 free, 1 £ (<£15), 2 ££ (£15–35), 3 £££ (>£35)
+ */
+
+const THEMES = {
+  royal:   { label: "History & Royalty",  icon: "👑" },
+  art:     { label: "Art & Museums",      icon: "🖼️" },
+  arch:    { label: "Architecture",       icon: "🏛️" },
+  green:   { label: "Parks & Nature",     icon: "🌳" },
+  shop:    { label: "Shopping",           icon: "🛍️" },
+  vintage: { label: "Vintage & Antiques", icon: "🧥" },
+  theatre: { label: "Theatre & Shows",    icon: "🎭" },
+  views:   { label: "Views & Photo spots",icon: "📸" },
+  food:    { label: "Food & Markets",     icon: "🥐" },
+  hidden:  { label: "Hidden Gems",        icon: "💎" },
+};
+
+const CATEGORIES = {
+  landmark: { label: "Landmarks",     color: "#d1453b" },
+  museum:   { label: "Museums",       color: "#7b4bc4" },
+  park:     { label: "Parks",         color: "#2e8b57" },
+  view:     { label: "Viewpoints",    color: "#e08a00" },
+  arch:     { label: "Architecture",  color: "#5b6b7a" },
+  shop:     { label: "Shopping",      color: "#d63384" },
+  vintage:  { label: "Vintage",       color: "#a0522d" },
+  market:   { label: "Food markets",  color: "#c9a100" },
+  theatre:  { label: "Theatres",      color: "#1f6fd1" },
+};
+
+const CLUSTERS = {
+  westminster: { name: "Westminster & St James's", near: ["southbank", "westend"],
+    lunch: "Café in St James's Park or the Cellarium at Westminster Abbey.",
+    evening: "Cross Westminster Bridge at dusk for lit-up Parliament, then a pint at the Red Lion, Whitehall." },
+  southbank:   { name: "South Bank & Bankside", near: ["westminster", "city"],
+    lunch: "Graze the stalls at Borough Market (Tue–Sun).",
+    evening: "Riverside stroll from the London Eye to Tower Bridge; drinks at the Southbank Centre terraces." },
+  city:        { name: "The City & Tower", near: ["southbank", "east"],
+    lunch: "Leadenhall Market pubs or the food trucks around St Paul's.",
+    evening: "Sunset at Sky Garden (free, book ahead), then Tower Bridge lit up." },
+  westend:     { name: "West End, Soho & Covent Garden", near: ["bloomsbury", "westminster", "marylebone"],
+    lunch: "Soho or Seven Dials Market — dozens of quick options.",
+    evening: "Soho bars, Chinatown dinner and Piccadilly's neon." },
+  bloomsbury:  { name: "Bloomsbury & King's Cross", near: ["westend", "camden"],
+    lunch: "Coal Drops Yard or the British Museum's Great Court café.",
+    evening: "Canal-side dinner at Granary Square, King's Cross." },
+  kensington:  { name: "Kensington & Hyde Park", near: ["chelsea", "nottinghill"],
+    lunch: "V&A Café — the world's first museum restaurant.",
+    evening: "A concert at the Royal Albert Hall, or dinner in South Kensington." },
+  chelsea:     { name: "Chelsea & Battersea", near: ["kensington"],
+    lunch: "Duke of York Square food market (Sat) or King's Road cafés.",
+    evening: "Battersea Power Station riverside and the Chimney Lift (Lift 109)." },
+  marylebone:  { name: "Marylebone & Regent's Park", near: ["westend", "camden"],
+    lunch: "Marylebone High Street cafés or Marylebone Farmers' Market (Sun).",
+    evening: "Dinner along Marylebone Lane; open-air theatre in Regent's Park in summer." },
+  camden:      { name: "Camden, Primrose Hill & the Canal", near: ["marylebone", "hampstead", "bloomsbury"],
+    lunch: "Camden Market street-food — every cuisine imaginable.",
+    evening: "Live music in Camden (the Jazz Cafe, Dublin Castle)." },
+  hampstead:   { name: "Hampstead & the Heath", near: ["camden"],
+    lunch: "A classic pub lunch at the Holly Bush or the Spaniards Inn.",
+    evening: "Head back via Camden for live music." },
+  east:        { name: "Shoreditch & Spitalfields", near: ["city"],
+    lunch: "Beigel Bake on Brick Lane (open 24h) or Spitalfields food stalls.",
+    evening: "Shoreditch cocktail bars, or a curry on Brick Lane." },
+  greenwich:   { name: "Greenwich", near: ["city"],
+    lunch: "Greenwich Market street food.",
+    evening: "Return by Thames Clipper boat at sunset for skyline views." },
+  nottinghill: { name: "Notting Hill & Holland Park", near: ["kensington"],
+    lunch: "Portobello Road food stalls or a café on Westbourne Grove.",
+    evening: "Dinner in Notting Hill, or a film at the Electric Cinema." },
+  kew:         { name: "Kew & Richmond", near: ["nottinghill"],
+    lunch: "Kew Gardens' Victoria Plaza café, or Richmond riverside.",
+    evening: "Sunset on Richmond Hill — a protected view." },
+};
+
+const PLACES = [
+  // ── Westminster & St James's
+  { id: "abbey", name: "Westminster Abbey", cat: "landmark", area: "westminster", lat: 51.4994, lng: -0.1273, indoor: true, dur: 1.5, cost: 3, must: true, themes: ["royal", "arch"], days: [1,2,3,4,5,6],
+    desc: "Coronation church of every monarch since 1066, Gothic masterpiece.", tip: "Book online; closed to sightseers on Sundays (attend Evensong for free instead)." },
+  { id: "parliament", name: "Houses of Parliament & Big Ben", cat: "landmark", area: "westminster", lat: 51.5007, lng: -0.1246, indoor: false, dur: 0.5, cost: 0, must: true, themes: ["royal", "arch", "views"],
+    desc: "The neo-Gothic Palace of Westminster and the Elizabeth Tower.", tip: "Best photo from Westminster Bridge or across the river at St Thomas' Hospital. Guided tours mostly on Saturdays." },
+  { id: "palace", name: "Buckingham Palace & Changing of the Guard", cat: "landmark", area: "westminster", lat: 51.5014, lng: -0.1419, indoor: "mix", dur: 1, cost: 0, must: true, themes: ["royal"], family: true,
+    desc: "The King's London residence; the guard ceremony is pure pageantry.", tip: "Guard change ~11:00 on set days (daily in summer) — check the schedule and arrive by 10:30. State Rooms open Jul–Sep only." },
+  { id: "warrooms", name: "Churchill War Rooms", cat: "museum", area: "westminster", lat: 51.5021, lng: -0.1291, indoor: true, dur: 1.5, cost: 3, themes: ["royal"],
+    desc: "The underground WWII bunker, left as it was in 1945.", tip: "Pre-book a timed slot; first entry slot is quietest." },
+  { id: "stjames", name: "St James's Park", cat: "park", area: "westminster", lat: 51.5025, lng: -0.1348, indoor: false, dur: 0.75, cost: 0, must: true, themes: ["green", "views"], family: true,
+    desc: "Royal park with pelicans and the classic palace view from the Blue Bridge.", tip: "Pelicans are fed around 14:30 by the lake near Duck Island Cottage." },
+  { id: "horseguards", name: "Horse Guards Parade", cat: "landmark", area: "westminster", lat: 51.5049, lng: -0.1281, indoor: false, dur: 0.3, cost: 0, themes: ["royal"], family: true,
+    desc: "Mounted sentries on Whitehall; venue of Trooping the Colour.", tip: "Daily dismount inspection at 16:00." },
+  { id: "tatebritain", name: "Tate Britain", cat: "museum", area: "westminster", lat: 51.4910, lng: -0.1275, indoor: true, dur: 1.5, cost: 0, themes: ["art"],
+    desc: "500 years of British art — Turner, Constable, the Pre-Raphaelites.", tip: "Free; the Tate Boat links it with Tate Modern." },
+  { id: "greenpark", name: "Green Park", cat: "park", area: "westminster", lat: 51.5067, lng: -0.1428, indoor: false, dur: 0.4, cost: 0, themes: ["green"],
+    desc: "Quiet, tree-filled royal park with deck chairs in summer.", tip: "Walk it diagonally from Piccadilly to the Palace." },
+
+  // ── South Bank & Bankside
+  { id: "eye", name: "London Eye", cat: "view", area: "southbank", lat: 51.5033, lng: -0.1196, indoor: "mix", dur: 1, cost: 3, must: true, themes: ["views"], family: true,
+    desc: "135 m observation wheel with 30-minute rotations over Westminster.", tip: "Book a timed slot online; sunset slots sell out." },
+  { id: "southbankcentre", name: "Southbank Centre & Brutalist riverside", cat: "arch", area: "southbank", lat: 51.5066, lng: -0.1166, indoor: "mix", dur: 0.75, cost: 0, themes: ["arch", "theatre", "hidden"],
+    desc: "Brutalist arts complex with the skate undercroft and book market under the bridge.", tip: "Free foyer events and rooftop garden on the Queen Elizabeth Hall." },
+  { id: "tatemodern", name: "Tate Modern", cat: "museum", area: "southbank", lat: 51.5076, lng: -0.0994, indoor: true, dur: 2, cost: 0, must: true, themes: ["art", "arch", "views"],
+    desc: "Modern art in a former power station; the Turbine Hall is breathtaking.", tip: "Free 360° view from the 10th-floor Blavatnik terrace." },
+  { id: "globe", name: "Shakespeare's Globe", cat: "theatre", area: "southbank", lat: 51.5081, lng: -0.0972, indoor: false, dur: 3, cost: 1, themes: ["theatre", "royal"], season: [4, 10],
+    desc: "Faithful reconstruction of Shakespeare's open-air theatre.", tip: "£5–10 standing 'groundling' tickets; open-air season Apr–Oct, candle-lit Sam Wanamaker Playhouse in winter." },
+  { id: "borough", name: "Borough Market", cat: "market", area: "southbank", lat: 51.5055, lng: -0.0910, indoor: "mix", dur: 1, cost: 1, must: true, themes: ["food"], days: [0,2,3,4,5,6],
+    desc: "London's oldest and most famous food market.", tip: "Go before noon on weekdays to avoid crowds; Saturdays are packed." },
+  { id: "shard", name: "The View from The Shard", cat: "view", area: "southbank", lat: 51.5045, lng: -0.0865, indoor: true, dur: 1, cost: 3, themes: ["views", "arch"],
+    desc: "Western Europe's tallest building, viewing gallery on floors 68–72.", tip: "Cheaper alternative: a drink at the Aqua Shard bar (floor 31)." },
+  { id: "southwark", name: "Southwark Cathedral", cat: "arch", area: "southbank", lat: 51.5062, lng: -0.0897, indoor: true, dur: 0.4, cost: 0, themes: ["arch", "hidden", "royal"],
+    desc: "Peaceful Gothic cathedral right next to Borough Market.", tip: "Look for the Shakespeare memorial window." },
+  { id: "nationaltheatre", name: "National Theatre", cat: "theatre", area: "southbank", lat: 51.5070, lng: -0.1142, indoor: true, dur: 3, cost: 2, themes: ["theatre", "arch"],
+    desc: "Three stages of world-class drama in a Brutalist landmark.", tip: "Friday Rush: £10 tickets released online every Friday at 13:00." },
+  { id: "oldvic", name: "The Old Vic", cat: "theatre", area: "southbank", lat: 51.5022, lng: -0.1095, indoor: true, dur: 3, cost: 2, themes: ["theatre"],
+    desc: "Historic 1818 playhouse known for star-led productions.", tip: "PwC £10 previews for under-25s." },
+
+  // ── The City & Tower
+  { id: "tower", name: "Tower of London", cat: "landmark", area: "city", lat: 51.5081, lng: -0.0759, indoor: "mix", dur: 3, cost: 3, must: true, themes: ["royal", "arch"], family: true,
+    desc: "900-year-old fortress, home of the Crown Jewels and the Beefeaters.", tip: "Go straight to the Crown Jewels at opening; join a free Yeoman Warder tour." },
+  { id: "towerbridge", name: "Tower Bridge", cat: "landmark", area: "city", lat: 51.5055, lng: -0.0754, indoor: "mix", dur: 0.75, cost: 2, must: true, themes: ["arch", "views"], family: true,
+    desc: "The Victorian bascule bridge — London's most photographed.", tip: "Walking across is free; the glass-floor walkways are ticketed. Check bridge-lift times online." },
+  { id: "stpauls", name: "St Paul's Cathedral", cat: "landmark", area: "city", lat: 51.5138, lng: -0.0984, indoor: true, dur: 1.5, cost: 3, must: true, themes: ["arch", "royal", "views"], days: [1,2,3,4,5,6],
+    desc: "Wren's domed masterpiece; climb 528 steps to the Golden Gallery.", tip: "Sightseeing Mon–Sat; Sunday services and Evensong are free." },
+  { id: "skygarden", name: "Sky Garden", cat: "view", area: "city", lat: 51.5112, lng: -0.0835, indoor: true, dur: 1, cost: 0, themes: ["views", "arch", "green"],
+    desc: "Free indoor garden and terrace on top of the 'Walkie-Talkie'.", tip: "Free slots released ~3 weeks ahead — book early, or reserve a bar/restaurant table." },
+  { id: "leadenhall", name: "Leadenhall Market", cat: "arch", area: "city", lat: 51.5128, lng: -0.0835, indoor: "mix", dur: 0.4, cost: 0, themes: ["arch", "hidden", "views"], days: [1,2,3,4,5],
+    desc: "Ornate Victorian covered market (Diagon Alley in Harry Potter).", tip: "Shops close at weekends — visit on a weekday lunchtime." },
+  { id: "lloyds", name: "Lloyd's Building & the Gherkin", cat: "arch", area: "city", lat: 51.5133, lng: -0.0817, indoor: false, dur: 0.3, cost: 0, themes: ["arch"],
+    desc: "Richard Rogers' inside-out icon facing Foster's Gherkin.", tip: "Best seen together from Lime Street; open to the public during Open House (Sep)." },
+  { id: "barbican", name: "Barbican Estate & Conservatory", cat: "arch", area: "city", lat: 51.5200, lng: -0.0937, indoor: "mix", dur: 1, cost: 0, themes: ["arch", "green", "hidden", "theatre"],
+    desc: "Brutalist utopia with lakes, high walks and a tropical conservatory.", tip: "Conservatory opens on selected days (often Sundays) — book free tickets." },
+  { id: "postman", name: "Postman's Park", cat: "park", area: "city", lat: 51.5165, lng: -0.0975, indoor: false, dur: 0.25, cost: 0, themes: ["hidden", "green"],
+    desc: "Tiny park with the moving Memorial to Heroic Self-Sacrifice.", tip: "Two minutes from St Paul's — combine them." },
+  { id: "skygardenmonument", name: "The Monument", cat: "view", area: "city", lat: 51.5101, lng: -0.0859, indoor: false, dur: 0.5, cost: 1, themes: ["views", "royal"], family: true,
+    desc: "Wren's column marking the Great Fire of 1666 — 311 steps to the top.", tip: "You get a certificate for climbing it." },
+
+  // ── West End, Soho & Covent Garden
+  { id: "trafalgar", name: "Trafalgar Square", cat: "landmark", area: "westend", lat: 51.5080, lng: -0.1281, indoor: false, dur: 0.3, cost: 0, must: true, themes: ["royal", "views"], family: true,
+    desc: "Nelson's Column, the lions and the Fourth Plinth artwork.", tip: "Great view down Whitehall to Big Ben from the gallery steps." },
+  { id: "natgallery", name: "National Gallery", cat: "museum", area: "westend", lat: 51.5089, lng: -0.1283, indoor: true, dur: 2, cost: 0, must: true, themes: ["art"],
+    desc: "Van Gogh's Sunflowers, Turner, Leonardo, Vermeer — all free.", tip: "Pick 5–6 highlights from the online map rather than trying to see it all." },
+  { id: "npg", name: "National Portrait Gallery", cat: "museum", area: "westend", lat: 51.5094, lng: -0.1281, indoor: true, dur: 1, cost: 0, themes: ["art", "royal"],
+    desc: "Faces of British history from the Tudors to today.", tip: "Rooftop restaurant has a great view over Trafalgar Square." },
+  { id: "coventgarden", name: "Covent Garden Piazza", cat: "shop", area: "westend", lat: 51.5117, lng: -0.1240, indoor: "mix", dur: 1, cost: 0, must: true, themes: ["shop", "theatre", "food"], family: true,
+    desc: "Market hall, street performers and boutiques.", tip: "Apple Market stalls: antiques on Mondays, crafts the rest of the week." },
+  { id: "sevendials", name: "Seven Dials & Neal's Yard", cat: "shop", area: "westend", lat: 51.5143, lng: -0.1267, indoor: false, dur: 0.75, cost: 0, themes: ["shop", "hidden", "views", "food"],
+    desc: "Independent shops and the colourful courtyard of Neal's Yard.", tip: "Seven Dials Market (Kingly-style food hall) is great for lunch." },
+  { id: "carnaby", name: "Carnaby Street & Kingly Court", cat: "shop", area: "westend", lat: 51.5133, lng: -0.1389, indoor: false, dur: 0.75, cost: 0, themes: ["shop", "vintage", "food"],
+    desc: "Swinging Sixties street, now fashion brands and a 3-floor food courtyard.", tip: "Famous for its street decorations in winter." },
+  { id: "liberty", name: "Liberty London", cat: "shop", area: "westend", lat: 51.5140, lng: -0.1400, indoor: true, dur: 0.75, cost: 2, themes: ["shop", "arch"],
+    desc: "Mock-Tudor department store built from two warships' timbers.", tip: "Famous for its prints and fabrics — great souvenir scarves." },
+  { id: "regentst", name: "Regent Street & Hamleys", cat: "shop", area: "westend", lat: 51.5126, lng: -0.1399, indoor: "mix", dur: 1, cost: 2, themes: ["shop"], family: true,
+    desc: "Grand curving shopping street; Hamleys is the world's oldest toy shop.", tip: "Christmas lights from mid-November; car-free Sundays some summer weekends." },
+  { id: "oxfordst", name: "Oxford Street & Selfridges", cat: "shop", area: "westend", lat: 51.5145, lng: -0.1527, indoor: "mix", dur: 1.5, cost: 2, themes: ["shop"],
+    desc: "Europe's busiest shopping street, anchored by Selfridges.", tip: "Weekday mornings are calmer; Selfridges' window displays are an attraction in themselves." },
+  { id: "piccadilly", name: "Piccadilly Circus", cat: "landmark", area: "westend", lat: 51.5101, lng: -0.1342, indoor: false, dur: 0.25, cost: 0, must: true, themes: ["views"], family: true,
+    desc: "Neon billboards and the Eros statue.", tip: "Most photogenic after dark." },
+  { id: "fortnum", name: "Fortnum & Mason & Burlington Arcade", cat: "shop", area: "westend", lat: 51.5087, lng: -0.1390, indoor: true, dur: 0.75, cost: 2, themes: ["shop", "food", "arch"],
+    desc: "The Royal grocer since 1707 next to the Regency-era covered arcade.", tip: "Arcade 'Beadles' still enforce no-whistling rules." },
+  { id: "royalacademy", name: "Royal Academy of Arts", cat: "museum", area: "westend", lat: 51.5094, lng: -0.1394, indoor: true, dur: 1.5, cost: 2, themes: ["art", "arch"],
+    desc: "Blockbuster exhibitions in Burlington House; free collection galleries.", tip: "Summer Exhibition (Jun–Aug) is a London tradition." },
+  { id: "chinatown", name: "Chinatown & Leicester Square", cat: "market", area: "westend", lat: 51.5113, lng: -0.1310, indoor: false, dur: 0.5, cost: 1, themes: ["food", "theatre"],
+    desc: "Lantern-hung streets and dumplings; TKTS booth for same-day theatre deals.", tip: "TKTS booth in Leicester Square sells discounted same-day tickets." },
+  { id: "somerset", name: "Somerset House", cat: "arch", area: "westend", lat: 51.5110, lng: -0.1172, indoor: "mix", dur: 1, cost: 0, themes: ["arch", "art"],
+    desc: "Neoclassical palace with fountains (summer) or an ice rink (winter) and the Courtauld Gallery.", tip: "The Courtauld (paid) has Van Gogh's self-portrait with bandaged ear." },
+  { id: "soane", name: "Sir John Soane's Museum", cat: "museum", area: "westend", lat: 51.5170, lng: -0.1174, indoor: true, dur: 1, cost: 0, themes: ["art", "arch", "hidden"], days: [0,3,4,5,6],
+    desc: "An architect's eccentric house crammed with antiquities and Hogarths.", tip: "Free; Wed–Sun. Small, so expect a short queue." },
+  { id: "lyceum", name: "Lyceum Theatre", cat: "theatre", area: "westend", lat: 51.5115, lng: -0.1199, indoor: true, dur: 3, cost: 3, themes: ["theatre"], family: true, days: [1,2,3,4,5,6],
+    desc: "Home of the long-running Disney musical The Lion King.", tip: "Check current listings; matinées Wed, Sat & Sun." },
+  { id: "drurylane", name: "Theatre Royal Drury Lane", cat: "theatre", area: "westend", lat: 51.5129, lng: -0.1203, indoor: true, dur: 3, cost: 3, themes: ["theatre", "arch"], days: [1,2,3,4,5,6],
+    desc: "London's oldest working theatre site (1663), beautifully restored.", tip: "Daytime backstage tours are excellent." },
+  { id: "hismajestys", name: "His Majesty's Theatre", cat: "theatre", area: "westend", lat: 51.5085, lng: -0.1318, indoor: true, dur: 3, cost: 3, themes: ["theatre"], days: [1,2,3,4,5,6],
+    desc: "Long-time home of The Phantom of the Opera.", tip: "Check current listings; day seats sometimes released at the box office." },
+  { id: "sondheim", name: "Sondheim Theatre", cat: "theatre", area: "westend", lat: 51.5118, lng: -0.1322, indoor: true, dur: 3, cost: 3, themes: ["theatre"], days: [1,2,3,4,5,6],
+    desc: "Shaftesbury Avenue home of Les Misérables.", tip: "Check current listings; Shaftesbury Ave is the heart of Theatreland." },
+  { id: "roh", name: "Royal Opera House", cat: "theatre", area: "westend", lat: 51.5129, lng: -0.1222, indoor: true, dur: 3, cost: 3, themes: ["theatre", "arch"], days: [1,2,3,4,5,6],
+    desc: "Opera and the Royal Ballet in a glorious glass-and-iron hall.", tip: "Some £10–15 tickets released Fridays; free public terrace with Covent Garden views." },
+
+  // ── Bloomsbury & King's Cross
+  { id: "britishmuseum", name: "British Museum", cat: "museum", area: "bloomsbury", lat: 51.5194, lng: -0.1270, indoor: true, dur: 2.5, cost: 0, must: true, themes: ["art", "royal", "arch"], family: true,
+    desc: "Two million years of human history: Rosetta Stone, Parthenon sculptures, mummies.", tip: "Free; enter by the quieter Montague Place entrance." },
+  { id: "stpancras", name: "St Pancras International", cat: "arch", area: "bloomsbury", lat: 51.5308, lng: -0.1260, indoor: true, dur: 0.5, cost: 0, themes: ["arch", "views"],
+    desc: "Victorian Gothic station with a soaring iron train shed.", tip: "Look for the 9 m 'Meeting Place' statue and the Betjeman statue." },
+  { id: "coaldrops", name: "Coal Drops Yard & Granary Square", cat: "shop", area: "bloomsbury", lat: 51.5357, lng: -0.1259, indoor: "mix", dur: 1, cost: 0, themes: ["shop", "arch", "food"],
+    desc: "Heatherwick's 'kissing roofs' over Victorian coal sheds, canal steps and fountains.", tip: "Platform 9¾ shop is a few minutes away at King's Cross station." },
+  { id: "britishlibrary", name: "British Library Treasures", cat: "museum", area: "bloomsbury", lat: 51.5300, lng: -0.1276, indoor: true, dur: 1, cost: 0, themes: ["art", "royal", "hidden"],
+    desc: "Magna Carta, Beatles lyrics and Shakespeare's First Folio in one free room.", tip: "The King's Library glass tower is a sight in itself." },
+
+  // ── Kensington & Hyde Park
+  { id: "nhm", name: "Natural History Museum", cat: "museum", area: "kensington", lat: 51.4967, lng: -0.1764, indoor: true, dur: 2, cost: 0, must: true, themes: ["arch", "art"], family: true,
+    desc: "Romanesque 'cathedral of nature' with Hope the blue whale.", tip: "Free; use the Exhibition Road entrance to skip the main queue." },
+  { id: "va", name: "Victoria and Albert Museum", cat: "museum", area: "kensington", lat: 51.4966, lng: -0.1722, indoor: true, dur: 2, cost: 0, must: true, themes: ["art", "arch", "shop"],
+    desc: "World's leading museum of art, design and fashion.", tip: "Don't miss the Cast Courts and the courtyard garden." },
+  { id: "science", name: "Science Museum", cat: "museum", area: "kensington", lat: 51.4978, lng: -0.1745, indoor: true, dur: 2, cost: 0, themes: ["art"], family: true,
+    desc: "Hands-on science, Apollo 10 and the Wonderlab.", tip: "Wonderlab is ticketed but kids love it." },
+  { id: "hydepark", name: "Hyde Park & the Serpentine", cat: "park", area: "kensington", lat: 51.5073, lng: -0.1657, indoor: false, dur: 1, cost: 0, must: true, themes: ["green"], family: true,
+    desc: "350 acres of lawns, boating lake and Speakers' Corner.", tip: "Hire a pedalo (summer) or visit the free Serpentine galleries." },
+  { id: "kensingtonpalace", name: "Kensington Palace & Gardens", cat: "landmark", area: "kensington", lat: 51.5058, lng: -0.1877, indoor: "mix", dur: 1.5, cost: 2, themes: ["royal", "green"], days: [0,3,4,5,6],
+    desc: "Birthplace of Queen Victoria, with the Sunken Garden and Diana memorial playground.", tip: "Gardens are free daily; palace opening days vary seasonally." },
+  { id: "albert", name: "Royal Albert Hall & Albert Memorial", cat: "arch", area: "kensington", lat: 51.5009, lng: -0.1774, indoor: "mix", dur: 0.5, cost: 0, themes: ["arch", "royal", "theatre"],
+    desc: "Victoria's tribute to Albert: the gilded memorial faces the domed concert hall.", tip: "Book a concert or the daytime guided tour." },
+  { id: "harrods", name: "Harrods", cat: "shop", area: "kensington", lat: 51.4994, lng: -0.1632, indoor: true, dur: 1, cost: 3, themes: ["shop", "food"],
+    desc: "Iconic luxury department store; the Food Halls are the highlight.", tip: "Dress code applies (no very scruffy clothes)." },
+  { id: "leighton", name: "Leighton House", cat: "museum", area: "kensington", lat: 51.4986, lng: -0.2033, indoor: true, dur: 1, cost: 1, themes: ["art", "arch", "hidden"], days: [0,1,3,4,5,6],
+    desc: "A Victorian painter's home with a dazzling Arab Hall of tiles.", tip: "Combine with Holland Park's Kyoto Garden." },
+
+  // ── Chelsea & Battersea
+  { id: "kingsroad", name: "King's Road & Sloane Square", cat: "shop", area: "chelsea", lat: 51.4925, lng: -0.1580, indoor: false, dur: 1, cost: 2, themes: ["shop", "vintage"],
+    desc: "Birthplace of the miniskirt and punk; now boutiques and the Saatchi Gallery.", tip: "Saatchi Gallery (Duke of York Square) is often free." },
+  { id: "battersea", name: "Battersea Power Station", cat: "arch", area: "chelsea", lat: 51.4818, lng: -0.1445, indoor: "mix", dur: 1.5, cost: 1, themes: ["arch", "shop", "views", "food"],
+    desc: "Art-deco power station reborn as shops, food halls and the Lift 109 chimney ride.", tip: "Reach it on the Thames Clipper or the Northern line." },
+  { id: "batterseapark", name: "Battersea Park", cat: "park", area: "chelsea", lat: 51.4791, lng: -0.1563, indoor: false, dur: 1, cost: 0, themes: ["green", "hidden"], family: true,
+    desc: "Riverside park with the Peace Pagoda and a children's zoo.", tip: "Cross the pretty Albert Bridge — lit up at night." },
+  { id: "physic", name: "Chelsea Physic Garden", cat: "park", area: "chelsea", lat: 51.4850, lng: -0.1630, indoor: false, dur: 1, cost: 2, themes: ["green", "hidden"], days: [0,1,2,3,4,5],
+    desc: "London's oldest botanic garden (1673), a walled secret.", tip: "Opening days are seasonal — check before going." },
+
+  // ── Marylebone & Regent's Park
+  { id: "regentspark", name: "Regent's Park & Queen Mary's Rose Garden", cat: "park", area: "marylebone", lat: 51.5276, lng: -0.1535, indoor: false, dur: 1, cost: 0, themes: ["green"], family: true,
+    desc: "Elegant Nash terraces and 12,000 roses (best in June).", tip: "London Zoo is at the park's northern edge." },
+  { id: "wallace", name: "The Wallace Collection", cat: "museum", area: "marylebone", lat: 51.5175, lng: -0.1530, indoor: true, dur: 1.25, cost: 0, themes: ["art", "royal", "hidden"],
+    desc: "Free palace-like house of Old Masters, armour and The Laughing Cavalier.", tip: "Lunch in the glass-roofed courtyard." },
+  { id: "daunt", name: "Daunt Books & Marylebone High St", cat: "shop", area: "marylebone", lat: 51.5201, lng: -0.1520, indoor: true, dur: 0.75, cost: 1, themes: ["shop", "arch", "hidden"],
+    desc: "Edwardian bookshop with oak galleries and a long stained-glass window.", tip: "Buy the iconic tote bag as a souvenir." },
+  { id: "alfies", name: "Alfies Antique Market", cat: "vintage", area: "marylebone", lat: 51.5245, lng: -0.1683, indoor: true, dur: 1, cost: 1, themes: ["vintage", "hidden"], days: [2,3,4,5,6],
+    desc: "Art-deco building packed with 100+ vintage and antique dealers.", tip: "Rooftop café; Church Street around it is full of antique shops." },
+  { id: "sherlock", name: "Baker Street & Sherlock Holmes Museum", cat: "museum", area: "marylebone", lat: 51.5238, lng: -0.1586, indoor: true, dur: 0.75, cost: 2, themes: ["royal", "hidden"], family: true,
+    desc: "Victorian lodgings recreated at 221b Baker Street.", tip: "Queues are long — the gift shop and photo outside are free." },
+
+  // ── Camden, Primrose Hill & the Canal
+  { id: "camdenmarket", name: "Camden Market", cat: "vintage", area: "camden", lat: 51.5413, lng: -0.1460, indoor: "mix", dur: 1.5, cost: 1, must: true, themes: ["vintage", "food", "shop"],
+    desc: "Alternative-culture maze of vintage stalls, street food and the Stables Market.", tip: "Weekends are livelier but very busy; go before 11:00." },
+  { id: "primrose", name: "Primrose Hill", cat: "view", area: "camden", lat: 51.5390, lng: -0.1606, indoor: false, dur: 0.5, cost: 0, themes: ["views", "green"],
+    desc: "Protected panorama of the skyline from a grassy hilltop.", tip: "Bring a coffee at sunset." },
+  { id: "littlevenice", name: "Little Venice", cat: "park", area: "camden", lat: 51.5225, lng: -0.1830, indoor: false, dur: 0.5, cost: 0, themes: ["green", "hidden", "views"],
+    desc: "Painted narrowboats where the Regent's Canal begins.", tip: "Take the waterbus to Camden Lock (seasonal, ~50 min)." },
+  { id: "zoo", name: "London Zoo", cat: "park", area: "camden", lat: 51.5353, lng: -0.1534, indoor: false, dur: 3, cost: 3, themes: ["green"], family: true,
+    desc: "World's oldest scientific zoo, with gorillas and penguin beach.", tip: "Book online for a discount." },
+
+  // ── Hampstead
+  { id: "heath", name: "Hampstead Heath & Parliament Hill", cat: "park", area: "hampstead", lat: 51.5600, lng: -0.1517, indoor: false, dur: 2, cost: 0, themes: ["green", "views"], family: true,
+    desc: "Wild heathland with a legendary view from Parliament Hill.", tip: "The mixed and ladies' swimming ponds are open year-round." },
+  { id: "kenwood", name: "Kenwood House", cat: "museum", area: "hampstead", lat: 51.5713, lng: -0.1677, indoor: true, dur: 1, cost: 0, themes: ["art", "arch", "hidden"],
+    desc: "Free neoclassical mansion with a Rembrandt self-portrait and a Vermeer.", tip: "Café in the old Brew House has a lovely garden." },
+  { id: "hampsteadvillage", name: "Hampstead Village", cat: "shop", area: "hampstead", lat: 51.5560, lng: -0.1780, indoor: false, dur: 1, cost: 0, themes: ["shop", "arch", "hidden"],
+    desc: "Georgian lanes, boutiques and historic pubs on a hilltop village.", tip: "Visit Keats House or 2 Willow Road (Modernist icon) nearby." },
+
+  // ── Shoreditch & Spitalfields
+  { id: "bricklane", name: "Brick Lane & Vintage Market", cat: "vintage", area: "east", lat: 51.5219, lng: -0.0718, indoor: "mix", dur: 1.5, cost: 1, must: true, themes: ["vintage", "food", "hidden"], best: 0,
+    desc: "London's vintage heartland: Beyond Retro, Brick Lane Vintage Market and street art.", tip: "Sunday is best — the Sunday Upmarket and street stalls are in full swing." },
+  { id: "spitalfields", name: "Old Spitalfields Market", cat: "market", area: "east", lat: 51.5197, lng: -0.0754, indoor: true, dur: 1, cost: 1, themes: ["vintage", "food", "shop", "arch"], best: 4,
+    desc: "Victorian market hall with designers, food and antiques.", tip: "Thursday is antiques & vintage day; Christ Church Spitalfields opposite is a Hawksmoor gem." },
+  { id: "streetart", name: "Shoreditch Street Art", cat: "arch", area: "east", lat: 51.5246, lng: -0.0770, indoor: false, dur: 1, cost: 0, themes: ["art", "hidden", "views"],
+    desc: "Murals and paste-ups around Rivington St, Redchurch St and Hanbury St.", tip: "Join a guided street-art tour — artwork changes weekly." },
+  { id: "columbia", name: "Columbia Road Flower Market", cat: "market", area: "east", lat: 51.5294, lng: -0.0706, indoor: false, dur: 1, cost: 0, themes: ["green", "hidden", "food", "vintage"], days: [0], best: 0,
+    desc: "Sunday-only street of flowers, cockney traders and quirky shops.", tip: "Arrive by 9:00 for photos or 14:00 for bargains." },
+  { id: "boxpark", name: "Redchurch St & Boxpark Shoreditch", cat: "shop", area: "east", lat: 51.5235, lng: -0.0770, indoor: "mix", dur: 1, cost: 1, themes: ["shop", "food"],
+    desc: "Independent fashion and concept stores; shipping-container mall.", tip: "Good place to finish a day for drinks." },
+
+  // ── Greenwich
+  { id: "observatory", name: "Royal Observatory & Prime Meridian", cat: "museum", area: "greenwich", lat: 51.4769, lng: -0.0005, indoor: "mix", dur: 1.5, cost: 2, must: true, themes: ["royal", "views", "arch"], family: true,
+    desc: "Stand on longitude 0° and see the skyline from Greenwich Park.", tip: "The view from General Wolfe's statue is free." },
+  { id: "cuttysark", name: "Cutty Sark", cat: "museum", area: "greenwich", lat: 51.4826, lng: -0.0096, indoor: "mix", dur: 1, cost: 2, themes: ["royal"], family: true,
+    desc: "The fastest tea clipper of its age, raised above a glass dock.", tip: "Combined tickets with the Observatory save money." },
+  { id: "ornc", name: "Old Royal Naval College & Painted Hall", cat: "arch", area: "greenwich", lat: 51.4828, lng: -0.0061, indoor: "mix", dur: 1, cost: 2, themes: ["arch", "royal", "art"],
+    desc: "Wren's riverside masterpiece; the Painted Hall is 'Britain's Sistine Chapel'.", tip: "Grounds are free; the chapel is free too." },
+  { id: "maritime", name: "National Maritime Museum", cat: "museum", area: "greenwich", lat: 51.4810, lng: -0.0054, indoor: true, dur: 1.5, cost: 0, themes: ["royal", "art"], family: true,
+    desc: "Free museum of Britain's seafaring history.", tip: "The Queen's House next door (free) has the Tulip Stairs." },
+  { id: "greenwichmarket", name: "Greenwich Market", cat: "market", area: "greenwich", lat: 51.4815, lng: -0.0090, indoor: true, dur: 0.75, cost: 1, themes: ["food", "vintage", "shop"],
+    desc: "Covered market with crafts, antiques and street food.", tip: "Antiques & collectables Tue, Thu & Fri." },
+  { id: "greenwichpark", name: "Greenwich Park", cat: "park", area: "greenwich", lat: 51.4769, lng: -0.0015, indoor: false, dur: 0.75, cost: 0, themes: ["green", "views"], family: true,
+    desc: "Oldest enclosed royal park with sweeping views to Canary Wharf.", tip: "Arrive by Thames Clipper and leave via the Greenwich Foot Tunnel." },
+
+  // ── Notting Hill & Holland Park
+  { id: "portobello", name: "Portobello Road Market", cat: "vintage", area: "nottinghill", lat: 51.5155, lng: -0.2052, indoor: false, dur: 1.5, cost: 1, must: true, themes: ["vintage", "food", "shop", "views"], days: [1,2,3,4,5,6], best: 6,
+    desc: "World's largest antiques market plus vintage clothes under the Westway.", tip: "Saturday is the big antiques day; Friday is best for vintage clothing." },
+  { id: "pastelhouses", name: "Notting Hill pastel streets", cat: "arch", area: "nottinghill", lat: 51.5130, lng: -0.2020, indoor: false, dur: 0.5, cost: 0, themes: ["arch", "views", "hidden"],
+    desc: "Candy-coloured terraces of Lancaster Rd, St Lukes Mews and Elgin Crescent.", tip: "Please be respectful — these are private homes." },
+  { id: "hollandpark", name: "Holland Park & Kyoto Garden", cat: "park", area: "nottinghill", lat: 51.5025, lng: -0.2030, indoor: false, dur: 0.75, cost: 0, themes: ["green", "hidden"], family: true,
+    desc: "Japanese garden with waterfalls, koi and free-roaming peacocks.", tip: "Gorgeous in autumn colours." },
+
+  // ── Kew & Richmond
+  { id: "kewgardens", name: "Kew Gardens", cat: "park", area: "kew", lat: 51.4787, lng: -0.2956, indoor: "mix", dur: 3.5, cost: 2, themes: ["green", "arch"], family: true,
+    desc: "UNESCO botanic gardens with the Victorian Palm House and treetop walkway.", tip: "Get there on the District line or by boat from Westminster (summer)." },
+  { id: "richmond", name: "Richmond Hill & Riverside", cat: "view", area: "kew", lat: 51.4560, lng: -0.2990, indoor: false, dur: 1.5, cost: 0, themes: ["views", "green", "hidden"],
+    desc: "The only view in England protected by an Act of Parliament.", tip: "Richmond Park's deer herds are a short walk further." },
+];
+
+const WALKS = [
+  { id: "w-royal", name: "Royal Westminster", cluster: "westminster", km: 3, time: "1.5–2 h", themes: ["royal", "green", "views"],
+    desc: "Palace to Parliament via the park, Horse Guards and the Abbey.",
+    path: [[51.5014,-0.1419],[51.5025,-0.1348],[51.5049,-0.1281],[51.5080,-0.1281],[51.5034,-0.1268],[51.4994,-0.1273],[51.5007,-0.1246],[51.5008,-0.1218],[51.5033,-0.1196]] },
+  { id: "w-southbank", name: "South Bank Thames Path", cluster: "southbank", km: 4, time: "1.5–2 h", themes: ["views", "art", "food"],
+    desc: "The classic riverside walk from the Eye to Tower Bridge, past Tate Modern and Borough Market.",
+    path: [[51.5033,-0.1196],[51.5066,-0.1166],[51.5081,-0.1100],[51.5076,-0.0994],[51.5081,-0.0972],[51.5062,-0.0897],[51.5055,-0.0910],[51.5048,-0.0826],[51.5040,-0.0790],[51.5055,-0.0754]] },
+  { id: "w-westend", name: "West End Loop", cluster: "westend", km: 3, time: "1.5 h", themes: ["shop", "theatre", "views"],
+    desc: "Trafalgar Square → Covent Garden → Seven Dials → Soho → Carnaby → Regent St → Piccadilly.",
+    path: [[51.5080,-0.1281],[51.5103,-0.1301],[51.5117,-0.1240],[51.5143,-0.1267],[51.5135,-0.1330],[51.5133,-0.1389],[51.5126,-0.1399],[51.5101,-0.1342]] },
+  { id: "w-city", name: "City Towers & Wren Churches", cluster: "city", km: 3.5, time: "1.5–2 h", themes: ["arch", "hidden", "royal"],
+    desc: "St Paul's to the Tower through Postman's Park, Leadenhall Market and the skyscraper cluster.",
+    path: [[51.5138,-0.0984],[51.5165,-0.0975],[51.5136,-0.0890],[51.5128,-0.0835],[51.5133,-0.0817],[51.5112,-0.0835],[51.5101,-0.0859],[51.5081,-0.0759]] },
+  { id: "w-canal", name: "Regent's Canal: Little Venice to Camden", cluster: "camden", km: 4.5, time: "1.5 h", themes: ["green", "hidden", "views"],
+    desc: "Towpath past narrowboats, Regent's Park villas and the zoo's aviary.",
+    path: [[51.5225,-0.1830],[51.5264,-0.1760],[51.5305,-0.1670],[51.5338,-0.1590],[51.5352,-0.1540],[51.5390,-0.1470],[51.5413,-0.1460]] },
+  { id: "w-east", name: "Spitalfields & Brick Lane", cluster: "east", km: 2.5, time: "1.5 h", themes: ["vintage", "art", "food"],
+    desc: "Markets, Huguenot houses on Fournier St, street art and vintage shops.",
+    path: [[51.5197,-0.0754],[51.5195,-0.0738],[51.5200,-0.0718],[51.5219,-0.0718],[51.5246,-0.0770],[51.5235,-0.0770],[51.5294,-0.0706]] },
+  { id: "w-greenwich", name: "Maritime Greenwich", cluster: "greenwich", km: 3, time: "1.5 h", themes: ["royal", "views", "green"],
+    desc: "Cutty Sark, the Naval College, up through the park to the Meridian line.",
+    path: [[51.4826,-0.0096],[51.4828,-0.0061],[51.4810,-0.0054],[51.4795,-0.0030],[51.4769,-0.0005]] },
+  { id: "w-parks", name: "Royal Parks Crossing", cluster: "kensington", km: 4, time: "1.5–2 h", themes: ["green", "royal", "arch"],
+    desc: "Hyde Park Corner → Serpentine → Kensington Palace → Albert Memorial.",
+    path: [[51.5027,-0.1527],[51.5050,-0.1600],[51.5073,-0.1657],[51.5065,-0.1750],[51.5058,-0.1877],[51.5025,-0.1777],[51.5009,-0.1774]] },
+  { id: "w-heath", name: "Hampstead Heath Ramble", cluster: "hampstead", km: 4, time: "2 h", themes: ["green", "views", "hidden"],
+    desc: "Hampstead village to Kenwood House, then across the heath to Parliament Hill.",
+    path: [[51.5560,-0.1780],[51.5620,-0.1720],[51.5713,-0.1677],[51.5640,-0.1600],[51.5600,-0.1517]] },
+];
+
+/* Recurring events. from/to = [month, day]; windows may wrap the year. Dates vary — always check. */
+const EVENTS = [
+  { name: "Hyde Park Winter Wonderland", from: [11,14], to: [1,4], cluster: "kensington", lat: 51.5070, lng: -0.1560, themes: ["food", "views"], family: true,
+    desc: "Christmas fair with rides, ice rink, markets and an observation wheel." },
+  { name: "West End Christmas lights", from: [11,10], to: [1,6], cluster: "westend", lat: 51.5126, lng: -0.1399, themes: ["shop", "views"],
+    desc: "Regent Street angels, Carnaby's themed decorations and Covent Garden's giant tree." },
+  { name: "Christmas at Kew", from: [11,20], to: [1,4], cluster: "kew", lat: 51.4787, lng: -0.2956, themes: ["green", "views"], family: true,
+    desc: "Evening illuminated trail through the botanic gardens (ticketed)." },
+  { name: "Skate at Somerset House", from: [11,15], to: [1,12], cluster: "westend", lat: 51.5110, lng: -0.1172, themes: ["arch"], family: true,
+    desc: "Ice rink in the neoclassical courtyard with a giant Christmas tree." },
+  { name: "Southbank Centre Winter Market", from: [11,7], to: [1,4], cluster: "southbank", lat: 51.5066, lng: -0.1166, themes: ["food", "shop"],
+    desc: "Riverside wooden chalets with mulled wine and gifts." },
+  { name: "New Year's Eve fireworks", from: [12,31], to: [12,31], cluster: "southbank", lat: 51.5033, lng: -0.1196, themes: ["views"],
+    desc: "World-famous display over the London Eye (ticketed viewing areas)." },
+  { name: "Lunar New Year celebrations", from: [1,20], to: [2,20], cluster: "westend", lat: 51.5113, lng: -0.1310, themes: ["food"], family: true,
+    desc: "Parade and stage shows in Chinatown and Trafalgar Square." },
+  { name: "The Boat Race", from: [3,25], to: [4,10], cluster: "chelsea", lat: 51.4700, lng: -0.2200, themes: ["views"],
+    desc: "Oxford vs Cambridge on the Thames between Putney and Mortlake." },
+  { name: "London Marathon", from: [4,18], to: [4,30], cluster: "westminster", lat: 51.5025, lng: -0.1330, themes: ["views"],
+    desc: "40,000 runners finishing on The Mall." },
+  { name: "Chelsea Flower Show", from: [5,18], to: [5,25], cluster: "chelsea", lat: 51.4865, lng: -0.1580, themes: ["green"],
+    desc: "The world's most famous garden show at the Royal Hospital Chelsea." },
+  { name: "Trooping the Colour", from: [6,8], to: [6,18], cluster: "westminster", lat: 51.5049, lng: -0.1281, themes: ["royal"], family: true,
+    desc: "The King's official birthday parade and RAF flypast." },
+  { name: "Summer Exhibition, Royal Academy", from: [6,10], to: [8,20], cluster: "westend", lat: 51.5094, lng: -0.1394, themes: ["art"],
+    desc: "The world's oldest open-submission art exhibition." },
+  { name: "Open-air theatre season (Globe & Regent's Park)", from: [4,20], to: [10,10], cluster: "southbank", lat: 51.5081, lng: -0.0972, themes: ["theatre"],
+    desc: "Shakespeare under the sky at the Globe and Regent's Park Open Air Theatre." },
+  { name: "Wimbledon Championships", from: [6,29], to: [7,12], cluster: null, lat: 51.4340, lng: -0.2140, themes: ["views"],
+    desc: "Tennis Grand Slam — join 'The Queue' for same-day tickets." },
+  { name: "BBC Proms", from: [7,17], to: [9,12], cluster: "kensington", lat: 51.5009, lng: -0.1774, themes: ["theatre"],
+    desc: "Eight weeks of classical concerts; £8 standing 'Promming' tickets on the day." },
+  { name: "Buckingham Palace State Rooms", from: [7,10], to: [9,28], cluster: "westminster", lat: 51.5014, lng: -0.1419, themes: ["royal"],
+    desc: "The palace opens its 19 State Rooms to visitors each summer." },
+  { name: "Notting Hill Carnival", from: [8,23], to: [8,31], cluster: "nottinghill", lat: 51.5155, lng: -0.2052, themes: ["food"],
+    desc: "Europe's biggest street party over the August bank-holiday weekend." },
+  { name: "Open House Festival", from: [9,10], to: [9,24], cluster: "city", lat: 51.5133, lng: -0.0817, themes: ["arch", "hidden"],
+    desc: "Hundreds of normally closed buildings open for free." },
+  { name: "Totally Thames festival", from: [9,1], to: [9,30], cluster: "southbank", lat: 51.5066, lng: -0.1166, themes: ["views", "art"],
+    desc: "Month-long river festival with art, boats and events." },
+  { name: "BFI London Film Festival", from: [10,7], to: [10,20], cluster: "southbank", lat: 51.5068, lng: -0.1155, themes: ["theatre"],
+    desc: "Premieres and red carpets in Leicester Square and BFI Southbank." },
+  { name: "Frieze London & Frieze Masters", from: [10,10], to: [10,20], cluster: "marylebone", lat: 51.5276, lng: -0.1535, themes: ["art"],
+    desc: "Major contemporary art fair in Regent's Park." },
+  { name: "Bonfire Night fireworks", from: [11,1], to: [11,8], cluster: null, lat: 51.4791, lng: -0.1563, themes: ["views"], family: true,
+    desc: "Displays across London parks around 5 November (e.g. Battersea Park)." },
+  { name: "Lord Mayor's Show", from: [11,7], to: [11,14], cluster: "city", lat: 51.5138, lng: -0.0984, themes: ["royal"], family: true,
+    desc: "800-year-old procession through the City, on the second Saturday of November." },
+  { name: "Changing of the Guard", from: [1,1], to: [12,31], cluster: "westminster", lat: 51.5014, lng: -0.1419, themes: ["royal"], family: true, yearRound: true,
+    desc: "Year-round ceremony at Buckingham Palace (check schedule)." },
+];
+
+</script>
+<script>
+/* Lightweight built-in base map: the Thames and major parks (approximate outlines).
+ * Drawn under the tile layer as a fallback, and used on its own where external
+ * map tiles are unavailable (e.g. the published artifact). */
+const BASEMAP = {
+  thames: [
+    [51.4590,-0.3080],[51.4720,-0.3050],[51.4830,-0.2970],[51.4880,-0.2870],[51.4880,-0.2770],
+    [51.4720,-0.2680],[51.4720,-0.2500],[51.4820,-0.2420],[51.4900,-0.2400],[51.4880,-0.2300],
+    [51.4750,-0.2220],[51.4665,-0.2135],[51.4630,-0.2000],[51.4650,-0.1880],[51.4700,-0.1840],
+    [51.4770,-0.1800],[51.4810,-0.1730],[51.4825,-0.1665],[51.4840,-0.1500],[51.4845,-0.1420],
+    [51.4860,-0.1350],[51.4880,-0.1272],[51.4945,-0.1230],[51.5008,-0.1220],[51.5065,-0.1200],
+    [51.5087,-0.1170],[51.5095,-0.1100],[51.5095,-0.1045],[51.5097,-0.0985],[51.5085,-0.0945],
+    [51.5079,-0.0877],[51.5065,-0.0800],[51.5055,-0.0754],[51.5050,-0.0650],[51.5060,-0.0500],
+    [51.5085,-0.0380],[51.5040,-0.0290],[51.4960,-0.0270],[51.4880,-0.0220],[51.4845,-0.0130],
+    [51.4855,-0.0020],[51.4920,0.0040],[51.5010,0.0050],[51.5070,0.0080],[51.5075,0.0250],
+  ],
+  parks: {
+    "Hyde Park": [[51.5100,-0.1880],[51.5115,-0.1600],[51.5100,-0.1530],[51.5030,-0.1515],[51.5025,-0.1600],[51.5020,-0.1880]],
+    "Green Park": [[51.5072,-0.1470],[51.5060,-0.1390],[51.5025,-0.1405],[51.5035,-0.1495]],
+    "St James's Park": [[51.5045,-0.1390],[51.5040,-0.1290],[51.5015,-0.1290],[51.5015,-0.1390]],
+    "Regent's Park": [[51.5385,-0.1600],[51.5360,-0.1480],[51.5290,-0.1460],[51.5225,-0.1480],[51.5225,-0.1560],[51.5250,-0.1650],[51.5330,-0.1680]],
+    "Primrose Hill": [[51.5420,-0.1640],[51.5410,-0.1560],[51.5370,-0.1570],[51.5375,-0.1640]],
+    "Hampstead Heath": [[51.5740,-0.1720],[51.5720,-0.1500],[51.5610,-0.1440],[51.5550,-0.1500],[51.5560,-0.1640],[51.5640,-0.1760]],
+    "Battersea Park": [[51.4825,-0.1630],[51.4818,-0.1500],[51.4760,-0.1510],[51.4760,-0.1620]],
+    "Greenwich Park": [[51.4810,-0.0040],[51.4790,0.0060],[51.4740,0.0050],[51.4735,-0.0060],[51.4770,-0.0090]],
+    "Holland Park": [[51.5050,-0.2060],[51.5045,-0.1990],[51.5000,-0.1995],[51.5005,-0.2060]],
+    "Kew Gardens": [[51.4900,-0.2920],[51.4850,-0.2860],[51.4720,-0.2900],[51.4700,-0.2990],[51.4790,-0.3010]],
+  },
+};
+
+</script>
+<script>
+/* London Tourist Guide — app logic (vanilla JS + Leaflet) */
+(() => {
+  "use strict";
+
+  const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const WD_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const DAY_COLORS = ["#d1453b", "#1f6fd1", "#2e8b57", "#e08a00", "#7b4bc4", "#d63384"];
+  const COST = ["Free", "£", "££", "£££"];
+  const STORE_KEY = "ltg-answers-v1";
+  const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
+
+  // ───────────────────────── Questions ─────────────────────────
+  const todayISO = () => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  };
+
+  const QUESTIONS = [
+    { key: "days", title: "How many days will you spend in London?", type: "single",
+      options: [{ v: 4, l: "4 days", d: "The essentials, well paced" }, { v: 5, l: "5 days", d: "Essentials + a neighbourhood or two" }, { v: 6, l: "6 days", d: "Room for Greenwich, Hampstead or Kew" }] },
+    { key: "start", title: "When does your trip start?", sub: "We use it to plan around market days, closing days and seasonal events.", type: "date" },
+    { key: "themes", title: "What are you most excited about?", sub: "Pick as many as you like.", type: "multi",
+      options: Object.entries(THEMES).map(([v, t]) => ({ v, l: `${t.icon} ${t.label}` })) },
+    { key: "pace", title: "What pace suits you?", type: "single",
+      options: [{ v: "relaxed", l: "🐢 Relaxed", d: "~6 hours of sightseeing, long lunches" }, { v: "balanced", l: "🚶 Balanced", d: "~8 hours, a good mix" }, { v: "packed", l: "🏃 Packed", d: "~10 hours, see as much as possible" }] },
+    { key: "setting", title: "Indoors or outdoors?", sub: "London weather is famously changeable — this just tilts the balance.", type: "single",
+      options: [{ v: "indoor", l: "🏛️ Mostly indoors", d: "Museums, galleries, covered markets" }, { v: "mix", l: "⛅ A good mix", d: "Recommended" }, { v: "outdoor", l: "🌳 Mostly outdoors", d: "Parks, walks, street life" }] },
+    { key: "budget", title: "What's your budget for attractions?", type: "single",
+      options: [{ v: "free", l: "💷 Mostly free", d: "London's best museums are free!" }, { v: "mixed", l: "⚖️ Mixed", d: "A few paid highlights" }, { v: "splurge", l: "💎 Treat myself", d: "Cost is not a concern" }] },
+    { key: "evenings", title: "How do you like to spend evenings?", type: "single",
+      options: [{ v: "theatre", l: "🎭 Theatre & shows", d: "West End musicals, plays, opera" }, { v: "views", l: "🌆 Views, pubs & night walks", d: "Skyline, riverside, historic pubs" }, { v: "rest", l: "😴 Early nights", d: "Dinner and back to the hotel" }] },
+    { key: "company", title: "Who are you travelling with?", type: "single",
+      options: [{ v: "solo", l: "🧍 Solo" }, { v: "couple", l: "💑 Partner" }, { v: "friends", l: "👯 Friends" }, { v: "family", l: "👨‍👩‍👧 Family with kids" }] },
+    { key: "events", title: "Include seasonal events happening during your trip?", type: "single",
+      options: [{ v: "yes", l: "🎉 Yes please", d: "Festivals, Christmas markets, ceremonies…" }, { v: "no", l: "🙅 No thanks", d: "Just the places" }] },
+  ];
+
+  const DEFAULTS = { days: 5, start: todayISO(), themes: [], pace: "balanced", setting: "mix", budget: "mixed", evenings: "theatre", company: "couple", events: "yes" };
+
+  let answers = { ...DEFAULTS };
+  let step = 0;
+  let plan = null;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved) answers = { ...DEFAULTS, ...saved };
+  } catch (e) { /* storage unavailable */ }
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(answers)); } catch (e) {} };
+
+  // ───────────────────────── Helpers ─────────────────────────
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const km = (a, b) => {
+    const R = 6371, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+  const fmtTime = (mins) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(Math.round(mins % 60)).padStart(2, "0")}`;
+  const roundTo = (m, step = 15) => Math.ceil(m / step) * step;
+  const parseDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+  const openOn = (p, wd) => !p.days || p.days.includes(wd);
+
+  function travel(a, b) {
+    const d = km(a, b);
+    if (d <= 1.8) return { mins: Math.max(5, Math.round((d * 1.3) / 4.5 * 60)), mode: "walk", d };
+    return { mins: Math.round(12 + d * 3.5), mode: "transit", d };
+  }
+
+  function eventActive(ev, date) {
+    if (ev.yearRound) return true;
+    const md = (date.getMonth() + 1) * 100 + date.getDate();
+    const f = ev.from[0] * 100 + ev.from[1], t = ev.to[0] * 100 + ev.to[1];
+    return f <= t ? md >= f && md <= t : md >= f || md <= t;
+  }
+
+  // ───────────────────────── Scoring ─────────────────────────
+  function scorePlace(p) {
+    const themes = answers.themes.length ? answers.themes : Object.keys(THEMES);
+    const matches = p.themes.filter((t) => themes.includes(t));
+    let s = (p.must ? 4 : 0) + Math.min(matches.length, 3) * 3;
+    if (!matches.length && !p.must) s -= 3;
+    if (answers.company === "family" && p.family) s += 2;
+    if (answers.budget === "free" && p.cost >= 2) s -= p.must ? 2 : 4;
+    if (answers.budget === "free" && p.cost === 0) s += 1;
+    if (answers.budget === "splurge" && p.cost >= 2) s += 1;
+    if (answers.setting === "indoor") s += p.indoor === true ? 2 : p.indoor === false ? -2 : 0;
+    if (answers.setting === "outdoor") s += p.indoor === false ? 2 : p.indoor === true ? -1 : 0;
+    return { score: s, matches };
+  }
+
+  // ───────────────────────── Itinerary engine ─────────────────────────
+  const PACE = { relaxed: { hours: 6, start: 10 * 60, maxStops: 5 }, balanced: { hours: 8, start: 9.5 * 60, maxStops: 6 }, packed: { hours: 10, start: 9 * 60, maxStops: 7 } };
+
+  function buildPlan() {
+    const nDays = Number(answers.days);
+    const start = parseDate(answers.start || todayISO());
+    const dates = Array.from({ length: nDays }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+
+    const scored = PLACES.map((p) => ({ ...p, ...scorePlace(p) }));
+    const sights = scored.filter((p) => p.cat !== "theatre" && p.score > 0);
+
+    // value of a cluster on a given weekday
+    const clusterValue = (c, wd) => {
+      const ps = sights.filter((p) => p.area === c && openOn(p, wd)).sort((a, b) => b.score - a.score).slice(0, 5);
+      let v = ps.reduce((s, p) => s + p.score, 0);
+      ps.forEach((p) => { if (p.best === wd) v += 4; });
+      return v;
+    };
+    const baseValue = Object.fromEntries(Object.keys(CLUSTERS).map((c) => [c, Math.max(...[0, 1, 2, 3, 4, 5, 6].map((wd) => clusterValue(c, wd)))]));
+    const candidates = Object.keys(CLUSTERS).sort((a, b) => baseValue[b] - baseValue[a]).slice(0, Math.min(nDays + 2, 8));
+
+    // which picked themes each cluster can strongly satisfy (2+ good places)
+    const themeHits = Object.fromEntries(Object.keys(CLUSTERS).map((c) => {
+      const set = new Set();
+      for (const t of answers.themes) if (sights.filter((p) => p.area === c && p.themes.includes(t)).length >= 2) set.add(t);
+      return [c, set];
+    }));
+    // best assignment of clusters to dates (permutations of candidates)
+    for (const t of answers.themes) {
+      if (candidates.some((c) => themeHits[c].has(t))) continue;
+      const c = Object.keys(CLUSTERS).filter((c) => themeHits[c].has(t)).sort((a, b) => baseValue[b] - baseValue[a])[0];
+      if (c) candidates.push(c);
+    }
+    let best = null;
+    const wds = dates.map((d) => d.getDay());
+    const used = new Set();
+    const cur = [];
+    (function permute(i, val) {
+      if (i === nDays) {
+        let bonus = cur[0] === "westminster" ? 3 : 0;
+        // reward plans that cover every theme the visitor picked
+        for (const t of answers.themes) if (cur.some((c) => themeHits[c].has(t))) bonus += 8;
+        if (!best || val + bonus > best.val) best = { val: val + bonus, order: [...cur] };
+        return;
+      }
+      for (const c of candidates) {
+        if (used.has(c)) continue;
+        used.add(c); cur.push(c);
+        permute(i + 1, val + clusterValue(c, wds[i]));
+        used.delete(c); cur.pop();
+      }
+    })(0, 0);
+
+    const pace = PACE[answers.pace];
+    const taken = new Set();
+    const primaries = new Set(best.order);
+    let theatreNights = 0;
+    const maxTheatre = Math.ceil(nDays / 2);
+    const theatres = scored.filter((p) => p.cat === "theatre").sort((a, b) => b.score - a.score);
+    const usedTheatres = new Set();
+
+    const days = best.order.map((cluster, i) => {
+      const date = dates[i], wd = date.getDay();
+      const budget = pace.hours;
+      const pick = [];
+      let hours = 0;
+      const tryAdd = (pool) => {
+        for (const p of pool) {
+          if (pick.length >= pace.maxStops) break;
+          if (taken.has(p.id) || !openOn(p, wd)) continue;
+          if (hours + p.dur > budget + 0.25) continue;
+          pick.push(p); taken.add(p.id); hours += p.dur + 0.3;
+        }
+      };
+      const ranked = (c) => sights.filter((p) => p.area === c).sort((a, b) => (b.score + (b.best === wd ? 4 : 0)) - (a.score + (a.best === wd ? 4 : 0)));
+      tryAdd(ranked(cluster));
+      for (const n of CLUSTERS[cluster].near) {
+        if (hours >= budget - 1.25) break;
+        tryAdd(ranked(n).filter((p) => !primaries.has(n) || p.score >= 8));
+      }
+
+      const ordered = orderStops(pick);
+      const timeline = [];
+      let t = pace.start;
+      let lunchDone = false;
+      ordered.forEach((p, idx) => {
+        if (idx > 0) {
+          const tr = travel(ordered[idx - 1], p);
+          timeline.push({ type: "move", text: tr.mode === "walk" ? `Walk ~${tr.mins} min (${tr.d.toFixed(1)} km)` : `Tube / bus ~${tr.mins} min` });
+          t += tr.mins;
+        }
+        if (!lunchDone && t >= 12.5 * 60) {
+          t = roundTo(t);
+          timeline.push({ type: "lunch", time: t, text: CLUSTERS[p.area].lunch });
+          t += answers.pace === "relaxed" ? 75 : 60; lunchDone = true;
+        }
+        t = roundTo(t);
+        timeline.push({ type: "stop", time: t, place: p });
+        t += p.dur * 60;
+      });
+      if (!lunchDone && ordered.length) timeline.splice(Math.min(3, timeline.length), 0, { type: "lunch", time: null, text: CLUSTERS[cluster].lunch });
+
+      // evening
+      let evening = null;
+      if (answers.evenings === "theatre" && theatreNights < maxTheatre && wd !== 0 && i % 2 === 0) {
+        const centre = ordered[ordered.length - 1] || byId.trafalgar;
+        const month = date.getMonth() + 1;
+        const th = theatres.filter((p) => !usedTheatres.has(p.id) && openOn(p, wd) && (!p.season || (month >= p.season[0] && month <= p.season[1])))
+          .sort((a, b) => (b.score - km(centre, b)) - (a.score - km(centre, a)))[0];
+        if (th) { usedTheatres.add(th.id); theatreNights++; evening = { type: "theatre", place: th }; }
+      }
+      if (!evening && answers.evenings !== "rest") evening = { type: "tip", text: CLUSTERS[cluster].evening };
+      if (!evening) evening = { type: "tip", text: "Relaxed dinner near your hotel — rest up for tomorrow." };
+
+      const walk = WALKS.find((w) => w.cluster === cluster && (answers.pace !== "packed" || w.themes.some((t) => answers.themes.includes(t))));
+      const events = answers.events === "yes" ? EVENTS.filter((e) => eventActive(e, date) && (e.cluster === cluster || !e.yearRound && (e.cluster === null || CLUSTERS[cluster].near.includes(e.cluster)))) : [];
+
+      return { i, date, wd, cluster, stops: ordered, timeline, evening, walk, events, end: t };
+    });
+
+    const tripEvents = answers.events === "yes" ? EVENTS.filter((e) => !e.yearRound && dates.some((d) => eventActive(e, d))) : [];
+    return { days, scored, tripEvents, dates };
+  }
+
+  function orderStops(ps) {
+    if (ps.length < 3) return ps;
+    let best = null;
+    for (const s of ps) {
+      const route = [s], rest = ps.filter((p) => p !== s);
+      let len = 0;
+      while (rest.length) {
+        const last = route[route.length - 1];
+        rest.sort((a, b) => km(last, a) - km(last, b));
+        len += km(last, rest[0]);
+        route.push(rest.shift());
+      }
+      if (!best || len < best.len) best = { len, route };
+    }
+    // start with an early-opening "must" if it is at either end
+    const r = best.route;
+    if (r[r.length - 1].must && !r[0].must) r.reverse();
+    return r;
+  }
+
+  // ───────────────────────── Map ─────────────────────────
+  const OFFLINE = !!window.LTG_ARTIFACT;
+  const map = L.map("map", { zoomControl: true, maxZoom: 18 }).setView([51.507, -0.13], 12);
+  map.getContainer().classList.add(OFFLINE ? "basemap-only" : "with-tiles");
+
+  // built-in base map (always drawn; visible where tiles are unavailable)
+  if (typeof BASEMAP !== "undefined") {
+    Object.entries(BASEMAP.parks).forEach(([name, ring]) => {
+      const poly = L.polygon(ring, { className: "bm-park", weight: 0, interactive: OFFLINE }).addTo(map);
+      if (OFFLINE) poly.bindTooltip(name, { sticky: true });
+    });
+    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
+    const setRiverWidth = () => {
+      const z = map.getZoom();
+      const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** z; // metres per pixel
+      river.setStyle({ weight: Math.max(3, 220 / mpp) });
+    };
+    const setZoomClass = () => map.getContainer().classList.toggle("z-low", map.getZoom() < 13);
+    map.on("zoomend", () => { setRiverWidth(); setZoomClass(); }); setRiverWidth(); setZoomClass();
+    if (OFFLINE) {
+      Object.entries(CLUSTERS).forEach(([k, c]) => {
+        const ps = PLACES.filter((p) => p.area === k);
+        if (!ps.length) return;
+        const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
+        L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-label", html: `<span>${c.name.split(/,| &/)[0]}</span>`, iconSize: [120, 16], iconAnchor: [60, -10] }) }).addTo(map);
+      });
+      map.attributionControl.addAttribution("Schematic base map · use “Open in Google Maps” for street detail");
+    }
+  }
+  if (!OFFLINE) {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, className: "osm-tiles",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+  }
+
+  const layer = L.layerGroup().addTo(map);
+  const markers = {};
+
+  function popupHtml(p) {
+    return `<div class="pop"><strong>${esc(p.name)}</strong>
+      <div class="pop-meta">${esc(CATEGORIES[p.cat].label)} · ${COST[p.cost]} · ~${p.dur} h${p.days ? ` · ${p.days.length < 7 ? "Open " + p.days.map((d) => WD[d]).join(", ") : ""}` : ""}</div>
+      <p>${esc(p.desc)}</p><p class="pop-tip">💡 ${esc(p.tip)}</p>
+      <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + " London")}">Open in Google Maps ↗</a></div>`;
+  }
+
+  function showPlaces(list, fit = true) {
+    layer.clearLayers();
+    for (const k in markers) delete markers[k];
+    list.forEach((p) => {
+      const m = L.circleMarker([p.lat, p.lng], { radius: p.must ? 8 : 6, color: "#fff", weight: 1.5, fillColor: CATEGORIES[p.cat].color, fillOpacity: 0.95 })
+        .bindPopup(popupHtml(p)).bindTooltip(p.name);
+      m.addTo(layer); markers[p.id] = m;
+    });
+    if (fit && list.length) map.fitBounds(L.latLngBounds(list.map((p) => [p.lat, p.lng])).pad(0.1));
+  }
+
+  function showDay(day) {
+    layer.clearLayers();
+    for (const k in markers) delete markers[k];
+    const color = DAY_COLORS[day.i % DAY_COLORS.length];
+    const pts = day.stops.map((p) => [p.lat, p.lng]);
+    if (day.walk) L.polyline(day.walk.path, { color, weight: 3, opacity: 0.35, dashArray: "2 8" }).addTo(layer);
+    if (pts.length > 1) L.polyline(pts, { color, weight: 4, opacity: 0.8 }).addTo(layer);
+    day.stops.forEach((p, n) => {
+      const icon = L.divIcon({ className: "num-marker", html: `<span style="background:${color}">${n + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+      markers[p.id] = L.marker([p.lat, p.lng], { icon }).bindPopup(popupHtml(p)).bindTooltip(p.name).addTo(layer);
+    });
+    if (day.evening.place) {
+      const p = day.evening.place;
+      const icon = L.divIcon({ className: "num-marker", html: `<span style="background:${CATEGORIES.theatre.color}">🎭</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+      markers[p.id] = L.marker([p.lat, p.lng], { icon }).bindPopup(popupHtml(p)).addTo(layer);
+      pts.push([p.lat, p.lng]);
+    }
+    day.events.forEach((e) => {
+      L.marker([e.lat, e.lng], { icon: L.divIcon({ className: "num-marker", html: `<span class="ev">★</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
+        .bindPopup(`<strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p>`).addTo(layer);
+    });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.2));
+  }
+
+  function showWalk(w) {
+    layer.clearLayers();
+    L.polyline(w.path, { color: "#2e8b57", weight: 5, opacity: 0.85 }).addTo(layer);
+    L.circleMarker(w.path[0], { radius: 7, color: "#fff", fillColor: "#2e8b57", fillOpacity: 1 }).bindTooltip("Start").addTo(layer);
+    L.circleMarker(w.path[w.path.length - 1], { radius: 7, color: "#fff", fillColor: "#d1453b", fillOpacity: 1 }).bindTooltip("Finish").addTo(layer);
+    PLACES.filter((p) => w.path.some(([la, ln]) => km(p, { lat: la, lng: ln }) < 0.15)).forEach((p) => {
+      markers[p.id] = L.circleMarker([p.lat, p.lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: CATEGORIES[p.cat].color, fillOpacity: 0.95 }).bindPopup(popupHtml(p)).addTo(layer);
+    });
+    map.fitBounds(L.latLngBounds(w.path).pad(0.2));
+  }
+
+  function focusPlace(id) {
+    const p = byId[id];
+    if (!markers[id]) showPlaces([p], false);
+    map.flyTo([p.lat, p.lng], 16, { duration: 0.6 });
+    setTimeout(() => markers[id] && markers[id].openPopup(), 650);
+    if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // legend
+  const legend = L.control({ position: "bottomleft" });
+  legend.onAdd = () => {
+    const d = L.DomUtil.create("div", "legend");
+    d.innerHTML = Object.values(CATEGORIES).map((c) => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join("");
+    return d;
+  };
+  legend.addTo(map);
+
+  // ───────────────────────── Wizard ─────────────────────────
+  const panel = $("#panel");
+
+  function renderWizard() {
+    const q = QUESTIONS[step];
+    const val = answers[q.key];
+    let body = "";
+    if (q.type === "date") {
+      body = `<input type="date" id="dateInput" class="date" value="${esc(val || todayISO())}">`;
+    } else {
+      body = `<div class="opts ${q.type === "multi" ? "multi" : ""}">` + q.options.map((o) => {
+        const on = q.type === "multi" ? (val || []).includes(o.v) : val === o.v;
+        return `<button class="opt ${on ? "on" : ""}" data-v="${esc(o.v)}" aria-pressed="${on}">
+          <span class="opt-l">${esc(o.l)}</span>${o.d ? `<span class="opt-d">${esc(o.d)}</span>` : ""}</button>`;
+      }).join("") + `</div>`;
+    }
+    const canNext = q.type !== "multi" || (val && val.length);
+    panel.innerHTML = `
+      <div class="wizard">
+        <div class="progress"><div style="width:${((step + 1) / QUESTIONS.length) * 100}%"></div></div>
+        <p class="stepno">Question ${step + 1} of ${QUESTIONS.length}</p>
+        <h2>${esc(q.title)}</h2>${q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ""}
+        ${body}
+        <div class="nav">
+          <button class="btn ghost" id="back" ${step === 0 ? "disabled" : ""}>Back</button>
+          <button class="btn primary" id="next" ${canNext ? "" : "disabled"}>${step === QUESTIONS.length - 1 ? "Build my guide ✨" : "Next"}</button>
+        </div>
+      </div>`;
+
+    panel.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
+      const raw = b.dataset.v;
+      const opt = q.options.find((o) => String(o.v) === raw);
+      if (q.type === "multi") {
+        const set = new Set(answers[q.key] || []);
+        set.has(opt.v) ? set.delete(opt.v) : set.add(opt.v);
+        answers[q.key] = [...set];
+        renderWizard();
+      } else {
+        answers[q.key] = opt.v;
+        save();
+        next();
+      }
+    }));
+    const di = $("#dateInput");
+    if (di) di.addEventListener("change", () => { answers.start = di.value || todayISO(); });
+    $("#back").addEventListener("click", () => { step = Math.max(0, step - 1); renderWizard(); });
+    $("#next").addEventListener("click", next);
+  }
+
+  function next() {
+    const di = $("#dateInput");
+    if (di) answers.start = di.value || todayISO();
+    save();
+    if (step < QUESTIONS.length - 1) { step++; renderWizard(); }
+    else { plan = buildPlan(); renderResults("itinerary"); }
+  }
+
+  // ───────────────────────── Results ─────────────────────────
+  let exploreCat = "all";
+  let exploreAll = false;
+
+  function summaryChips() {
+    const th = answers.themes.map((t) => THEMES[t].icon + " " + THEMES[t].label).join(" · ");
+    const d = parseDate(answers.start);
+    return `${answers.days} days from ${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${answers.pace} pace<br><span class="muted">${esc(th)}</span>`;
+  }
+
+  function renderResults(tab) {
+    panel.innerHTML = `
+      <div class="results">
+        <div class="res-head">
+          <div><h2>Your London guide</h2><p class="summary">${summaryChips()}</p></div>
+          <div class="res-actions">
+            <button class="btn ghost small" id="edit">Edit answers</button>
+            ${window.LTG_ARTIFACT ? "" : '<button class="btn ghost small" id="print">Print</button>'}
+          </div>
+        </div>
+        <nav class="tabs" role="tablist">
+          ${["itinerary", "explore", "walks", "events"].map((t) => `<button role="tab" class="tab ${t === tab ? "on" : ""}" data-t="${t}" aria-selected="${t === tab}">${{ itinerary: "Itinerary", explore: "Explore", walks: "Walks", events: "Events" }[t]}</button>`).join("")}
+        </nav>
+        <div id="tabBody"></div>
+      </div>`;
+    panel.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => renderResults(b.dataset.t)));
+    $("#edit").addEventListener("click", () => { step = 0; renderWizard(); showPlaces(PLACES); });
+    if ($("#print")) $("#print").addEventListener("click", () => { if (tab !== "itinerary") renderResults("itinerary"); setTimeout(() => window.print(), 100); });
+    ({ itinerary: renderItinerary, explore: renderExplore, walks: renderWalks, events: renderEvents })[tab]();
+  }
+
+  function whyLine(p) {
+    if (!p.matches || !p.matches.length) return p.must ? "Iconic must-see" : "";
+    return (p.must ? "Must-see · " : "") + p.matches.map((t) => THEMES[t].label).join(", ");
+  }
+
+  function renderItinerary() {
+    const body = $("#tabBody");
+    body.innerHTML = plan.days.map((day) => {
+      const color = DAY_COLORS[day.i % DAY_COLORS.length];
+      const dateStr = day.date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+      const tl = day.timeline.map((e) => {
+        if (e.type === "move") return `<li class="move">${esc(e.text)}</li>`;
+        if (e.type === "lunch") return `<li class="lunch"><span class="time">${e.time ? fmtTime(e.time) : ""}</span><span>🍽️ <b>Lunch</b> — ${esc(e.text)}</span></li>`;
+        const p = e.place;
+        return `<li class="stop"><span class="time">${fmtTime(e.time)}</span>
+          <button class="stop-btn" data-id="${p.id}"><span class="dot" style="background:${CATEGORIES[p.cat].color}"></span>
+          <span class="stop-main"><span><b>${esc(p.name)}</b> <span class="muted small">· ~${p.dur} h · ${COST[p.cost]}</span></span>
+          <span class="why">${esc(whyLine(p))}</span><span class="tip">💡 ${esc(p.tip)}</span></span></button></li>`;
+      }).join("");
+      const ev = day.evening.type === "theatre"
+        ? `🎭 <b>Evening show:</b> <button class="linkish" data-id="${day.evening.place.id}">${esc(day.evening.place.name)}</button> — ${esc(day.evening.place.desc)} <span class="muted">${esc(day.evening.place.tip)}</span>`
+        : `🌙 <b>Evening:</b> ${esc(day.evening.text)}`;
+      return `<article class="day" style="--day:${color}">
+        <header><div><span class="daynum">Day ${day.i + 1}</span><h3>${esc(CLUSTERS[day.cluster].name)}</h3><p class="muted">${esc(dateStr)}</p></div>
+          <button class="btn small" data-day="${day.i}">Show on map</button></header>
+        ${day.events.length ? `<div class="evchips">${day.events.map((e) => `<span class="evchip">★ ${esc(e.name)}</span>`).join("")}</div>` : ""}
+        <ol class="timeline">${tl}</ol>
+        <p class="evening">${ev}</p>
+        ${day.walk ? `<p class="walknote">🚶 <b>Walk it:</b> <button class="linkish" data-walk="${day.walk.id}">${esc(day.walk.name)}</button> (${day.walk.km} km) links several of today's stops.</p>` : ""}
+      </article>`;
+    }).join("") + `<p class="disclaimer">Times are estimates. Opening hours, prices and event dates change — always check official websites and pre-book timed tickets for big attractions. Get around with contactless/Oyster; a daily fare cap applies.</p>`;
+
+    body.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { showDay(plan.days[+b.dataset.day]); if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" }); }));
+    bindFocus(body);
+    body.querySelectorAll("[data-walk]").forEach((b) => b.addEventListener("click", () => showWalk(WALKS.find((w) => w.id === b.dataset.walk))));
+    if (plan.days[0]) showDay(plan.days[0]);
+  }
+
+  function bindFocus(root) {
+    root.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => focusPlace(b.dataset.id)));
+  }
+
+  function renderExplore() {
+    const body = $("#tabBody");
+    const list = plan.scored.filter((p) => exploreCat === "all" || p.cat === exploreCat).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const LIMIT = 10;
+    const shown = exploreAll ? list : list.slice(0, LIMIT);
+    body.innerHTML = `
+      <div class="chips">
+        <button class="chip ${exploreCat === "all" ? "on" : ""}" data-c="all">All (${PLACES.length})</button>
+        ${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip ${exploreCat === k ? "on" : ""}" data-c="${k}"><i style="background:${c.color}"></i>${c.label}</button>`).join("")}
+      </div>
+      <p class="muted small">Sorted by how well each place matches your answers.</p>
+      <ul class="plist">${shown.map((p) => `
+        <li><button class="pitem" data-id="${p.id}"><span class="dot" style="background:${CATEGORIES[p.cat].color}"></span>
+          <span><span><b>${esc(p.name)}</b>${p.must ? ' <span class="badge">Must-see</span>' : ""}</span>
+          <span class="muted small">${esc(CLUSTERS[p.area].name)} · ${COST[p.cost]} · ${p.indoor === true ? "Indoor" : p.indoor === false ? "Outdoor" : "In & out"}</span>
+          <span class="desc">${esc(p.desc)}</span></span></button></li>`).join("")}
+      </ul>
+      ${list.length > LIMIT ? `<button class="btn ghost small" id="more">${exploreAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
+    body.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { exploreCat = b.dataset.c; exploreAll = false; renderExplore(); }));
+    const more = $("#more");
+    if (more) more.addEventListener("click", () => { exploreAll = !exploreAll; renderExplore(); });
+    bindFocus(body);
+    showPlaces(list);
+  }
+
+  function renderWalks() {
+    const body = $("#tabBody");
+    const ranked = [...WALKS].sort((a, b) => b.themes.filter((t) => answers.themes.includes(t)).length - a.themes.filter((t) => answers.themes.includes(t)).length);
+    body.innerHTML = `<ul class="plist">${ranked.map((w) => `
+      <li><button class="pitem" data-walk="${w.id}"><span class="dot" style="background:#2e8b57"></span>
+        <span><b>${esc(w.name)}</b><span class="muted small">${w.km} km · ${esc(w.time)} · ${esc(CLUSTERS[w.cluster].name)}</span>
+        <span class="desc">${esc(w.desc)}</span>
+        <span class="small muted">${w.themes.map((t) => THEMES[t].icon + " " + THEMES[t].label).join(" · ")}</span></span></button></li>`).join("")}</ul>`;
+    body.querySelectorAll("[data-walk]").forEach((b) => b.addEventListener("click", () => { showWalk(WALKS.find((w) => w.id === b.dataset.walk)); if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" }); }));
+    showWalk(ranked[0]);
+  }
+
+  function renderEvents() {
+    const body = $("#tabBody");
+    const md = (a) => new Date(2000, a[0] - 1, a[1]).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const during = plan.tripEvents;
+    const others = EVENTS.filter((e) => !e.yearRound && !during.includes(e));
+    const item = (e) => `<li><div class="pitem static"><span class="dot" style="background:#e08a00"></span><span><b>${esc(e.name)}</b>
+      <span class="muted small">${md(e.from)} – ${md(e.to)}</span><span class="desc">${esc(e.desc)}</span></span></div></li>`;
+    body.innerHTML = `
+      <h4>During your trip</h4>
+      ${during.length ? `<ul class="plist">${during.map(item).join("")}</ul>` : `<p class="muted">No major seasonal events match your dates — but the Changing of the Guard runs year-round.</p>`}
+      <details><summary>The rest of the year (${others.length})</summary><ul class="plist">${others.map(item).join("")}</ul></details>
+      <p class="disclaimer">Event windows are typical dates and shift each year — check before you go.</p>`;
+    layer.clearLayers();
+    const pts = during.map((e) => [e.lat, e.lng]);
+    during.forEach((e) => L.marker([e.lat, e.lng], { icon: L.divIcon({ className: "num-marker", html: `<span class="ev">★</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).bindPopup(`<strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p>`).addTo(layer));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3));
+  }
+
+  // ───────────────────────── Boot ─────────────────────────
+  showPlaces(PLACES);
+  renderWizard();
+  window.__ltg = { buildPlan: () => buildPlan(), setAnswers: (a) => { answers = { ...DEFAULTS, ...a }; } };
+})();
+
+</script>

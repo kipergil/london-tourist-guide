@@ -33,3 +33,14 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 3. Each day is filled up to your pace's hour budget, topped up from neighbouring areas, and ordered by shortest route.
 
 > Opening hours, prices and event dates change every year. Check official sites and pre-book timed tickets for big attractions.
+
+## Shareable version
+
+A published version is at https://claude.ai/artifact/CZuWXKCAtpmNXRaHj3x4aQ.
+It is built into one self-contained file with:
+
+```bash
+python3 tools/build-artifact.py > dist/london-trip-planner.html
+```
+
+The artifact viewer blocks external map tiles, so that build uses the built-in base map in `js/basemap.js` (the Thames, the parks and the neighbourhood names) instead of OpenStreetMap tiles.

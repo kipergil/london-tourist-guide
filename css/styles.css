@@ -10,17 +10,28 @@
   --navy: #0b2545;
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
   --radius: 14px;
+  --land: #efe9df;
+  --water: #9cc3e0;
+  --park: #c5dfb4;
+  --label: #7a6f60;
+  --ev-bg: #fff4d6;
+  --ev-fg: #7a5600;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #14130f; --surface: #1e1c18; --ink: #f0ece4; --muted: #a59f94; --line: #34302a;
     --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
     --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #14130f; --surface: #1e1c18; --ink: #f0ece4; --muted: #a59f94; --line: #34302a;
   --accent: #ff5a6e; --accent-ink: #1a0a0d; --accent-soft: #3a1c22; --navy: #a8c4ff;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+  --land: #22201b; --water: #2a4a63; --park: #2c3f27; --label: #9c9384; --ev-bg: #3d3214; --ev-fg: #f5cf6b;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -93,8 +104,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .evening, .walknote { font-size: 14px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; }
 .evchips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-.evchip { background: #fff4d6; color: #7a5600; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .evchip { background: #3d3214; color: #f5cf6b; } }
+.evchip { background: var(--ev-bg); color: var(--ev-fg); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
 .disclaimer { font-size: 12px; color: var(--muted); margin-top: 18px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -108,6 +118,11 @@ details summary { cursor: pointer; font-weight: 600; margin: 12px 0; }
 h4 { margin: 4px 0; }
 
 /* Map bits */
+#map.basemap-only { background: var(--land); }
+.z-low .area-label { display: none; }
+.bm-water { stroke: var(--water); fill: none; }
+.bm-park { fill: var(--park); fill-opacity: 1; }
+.area-label span { display: block; text-align: center; font: 600 11px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--label); white-space: nowrap; text-shadow: 0 0 3px var(--land); pointer-events: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .osm-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
 }
