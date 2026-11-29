@@ -1,542 +1,765 @@
-/* London Tourist Guide — app logic (vanilla JS + Leaflet) */
+/* London Trip Planner — interface (vanilla JS + Leaflet + MapLibre vector tiles) */
 (() => {
   "use strict";
 
-  const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const WD_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const DAY_COLORS = ["#d1453b", "#1f6fd1", "#2e8b57", "#e08a00", "#7b4bc4", "#d63384"];
+  const { buildPlan, km, fmtTime, parseDate, todayISO, byId } = Engine;
+  const ARTIFACT = !!window.LTG_ARTIFACT;
+  const DAY_COLORS = ["#c8102e", "#1f5fbf", "#2b8a57", "#d07a00", "#7445b8", "#c2337a"];
   const COST = ["Free", "£", "££", "£££"];
-  const STORE_KEY = "ltg-answers-v1";
-  const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
+  const K = { last: "ltg-answers-v1", trips: "ltg-trips-v1", style: "ltg-map-style", offline: "ltg-offline-map" };
 
-  // ───────────────────────── Questions ─────────────────────────
-  const todayISO = () => {
-    const d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
+  // ───────────── storage (always guarded) ─────────────
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   };
 
-  const QUESTIONS = [
-    { key: "days", title: "How many days will you spend in London?", type: "single",
-      options: [{ v: 4, l: "4 days", d: "The essentials, well paced" }, { v: 5, l: "5 days", d: "Essentials + a neighbourhood or two" }, { v: 6, l: "6 days", d: "Room for Greenwich, Hampstead or Kew" }] },
-    { key: "start", title: "When does your trip start?", sub: "We use it to plan around market days, closing days and seasonal events.", type: "date" },
-    { key: "themes", title: "What are you most excited about?", sub: "Pick as many as you like.", type: "multi",
-      options: Object.entries(THEMES).map(([v, t]) => ({ v, l: `${t.icon} ${t.label}` })) },
-    { key: "pace", title: "What pace suits you?", type: "single",
-      options: [{ v: "relaxed", l: "🐢 Relaxed", d: "~6 hours of sightseeing, long lunches" }, { v: "balanced", l: "🚶 Balanced", d: "~8 hours, a good mix" }, { v: "packed", l: "🏃 Packed", d: "~10 hours, see as much as possible" }] },
-    { key: "setting", title: "Indoors or outdoors?", sub: "London weather is famously changeable — this just tilts the balance.", type: "single",
-      options: [{ v: "indoor", l: "🏛️ Mostly indoors", d: "Museums, galleries, covered markets" }, { v: "mix", l: "⛅ A good mix", d: "Recommended" }, { v: "outdoor", l: "🌳 Mostly outdoors", d: "Parks, walks, street life" }] },
-    { key: "budget", title: "What's your budget for attractions?", type: "single",
-      options: [{ v: "free", l: "💷 Mostly free", d: "London's best museums are free!" }, { v: "mixed", l: "⚖️ Mixed", d: "A few paid highlights" }, { v: "splurge", l: "💎 Treat myself", d: "Cost is not a concern" }] },
-    { key: "evenings", title: "How do you like to spend evenings?", type: "single",
-      options: [{ v: "theatre", l: "🎭 Theatre & shows", d: "West End musicals, plays, opera" }, { v: "views", l: "🌆 Views, pubs & night walks", d: "Skyline, riverside, historic pubs" }, { v: "rest", l: "😴 Early nights", d: "Dinner and back to the hotel" }] },
-    { key: "company", title: "Who are you travelling with?", type: "single",
-      options: [{ v: "solo", l: "🧍 Solo" }, { v: "couple", l: "💑 Partner" }, { v: "friends", l: "👯 Friends" }, { v: "family", l: "👨‍👩‍👧 Family with kids" }] },
-    { key: "events", title: "Include seasonal events happening during your trip?", type: "single",
-      options: [{ v: "yes", l: "🎉 Yes please", d: "Festivals, Christmas markets, ceremonies…" }, { v: "no", l: "🙅 No thanks", d: "Just the places" }] },
-  ];
-
-  const DEFAULTS = { days: 5, start: todayISO(), themes: [], pace: "balanced", setting: "mix", budget: "mixed", evenings: "theatre", company: "couple", events: "yes" };
-
-  let answers = { ...DEFAULTS };
-  let step = 0;
-  let plan = null;
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (saved) answers = { ...DEFAULTS, ...saved };
-  } catch (e) { /* storage unavailable */ }
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(answers)); } catch (e) {} };
-
-  // ───────────────────────── Helpers ─────────────────────────
+  // ───────────── helpers ─────────────
   const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const km = (a, b) => {
-    const R = 6371, r = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
-    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(x));
+  const fmtDate = (d, opts = { weekday: "short", day: "numeric", month: "short" }) => d.toLocaleDateString("en-GB", opts);
+  const fmtDist = (k) => (k < 1 ? `${Math.round(k * 1000 / 10) * 10} m` : `${k.toFixed(1)} km`);
+  const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
+  const darkMode = () => {
+    const t = document.documentElement.dataset.theme;
+    return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
   };
-  const fmtTime = (mins) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(Math.round(mins % 60)).padStart(2, "0")}`;
-  const roundTo = (m, step = 15) => Math.ceil(m / step) * step;
-  const parseDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
-  const openOn = (p, wd) => !p.days || p.days.includes(wd);
 
-  function travel(a, b) {
-    const d = km(a, b);
-    if (d <= 1.8) return { mins: Math.max(5, Math.round((d * 1.3) / 4.5 * 60)), mode: "walk", d };
-    return { mins: Math.round(12 + d * 3.5), mode: "transit", d };
-  }
-
-  function eventActive(ev, date) {
-    if (ev.yearRound) return true;
-    const md = (date.getMonth() + 1) * 100 + date.getDate();
-    const f = ev.from[0] * 100 + ev.from[1], t = ev.to[0] * 100 + ev.to[1];
-    return f <= t ? md >= f && md <= t : md >= f || md <= t;
-  }
-
-  // ───────────────────────── Scoring ─────────────────────────
-  function scorePlace(p) {
-    const themes = answers.themes.length ? answers.themes : Object.keys(THEMES);
-    const matches = p.themes.filter((t) => themes.includes(t));
-    let s = (p.must ? 4 : 0) + Math.min(matches.length, 3) * 3;
-    if (!matches.length && !p.must) s -= 3;
-    if (answers.company === "family" && p.family) s += 2;
-    if (answers.budget === "free" && p.cost >= 2) s -= p.must ? 2 : 4;
-    if (answers.budget === "free" && p.cost === 0) s += 1;
-    if (answers.budget === "splurge" && p.cost >= 2) s += 1;
-    if (answers.setting === "indoor") s += p.indoor === true ? 2 : p.indoor === false ? -2 : 0;
-    if (answers.setting === "outdoor") s += p.indoor === false ? 2 : p.indoor === true ? -1 : 0;
-    return { score: s, matches };
-  }
-
-  // ───────────────────────── Itinerary engine ─────────────────────────
-  const PACE = { relaxed: { hours: 6, start: 10 * 60, maxStops: 5 }, balanced: { hours: 8, start: 9.5 * 60, maxStops: 6 }, packed: { hours: 10, start: 9 * 60, maxStops: 7 } };
-
-  function buildPlan() {
-    const nDays = Number(answers.days);
-    const start = parseDate(answers.start || todayISO());
-    const dates = Array.from({ length: nDays }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
-
-    const scored = PLACES.map((p) => ({ ...p, ...scorePlace(p) }));
-    const sights = scored.filter((p) => p.cat !== "theatre" && p.score > 0);
-
-    // value of a cluster on a given weekday
-    const clusterValue = (c, wd) => {
-      const ps = sights.filter((p) => p.area === c && openOn(p, wd)).sort((a, b) => b.score - a.score).slice(0, 5);
-      let v = ps.reduce((s, p) => s + p.score, 0);
-      ps.forEach((p) => { if (p.best === wd) v += 4; });
-      return v;
-    };
-    const baseValue = Object.fromEntries(Object.keys(CLUSTERS).map((c) => [c, Math.max(...[0, 1, 2, 3, 4, 5, 6].map((wd) => clusterValue(c, wd)))]));
-    const candidates = Object.keys(CLUSTERS).sort((a, b) => baseValue[b] - baseValue[a]).slice(0, Math.min(nDays + 2, 8));
-
-    // which picked themes each cluster can strongly satisfy (2+ good places)
-    const themeHits = Object.fromEntries(Object.keys(CLUSTERS).map((c) => {
-      const set = new Set();
-      for (const t of answers.themes) if (sights.filter((p) => p.area === c && p.themes.includes(t)).length >= 2) set.add(t);
-      return [c, set];
-    }));
-    // best assignment of clusters to dates (permutations of candidates)
-    for (const t of answers.themes) {
-      if (candidates.some((c) => themeHits[c].has(t))) continue;
-      const c = Object.keys(CLUSTERS).filter((c) => themeHits[c].has(t)).sort((a, b) => baseValue[b] - baseValue[a])[0];
-      if (c) candidates.push(c);
-    }
-    let best = null;
-    const wds = dates.map((d) => d.getDay());
-    const used = new Set();
-    const cur = [];
-    (function permute(i, val) {
-      if (i === nDays) {
-        let bonus = cur[0] === "westminster" ? 3 : 0;
-        // reward plans that cover every theme the visitor picked
-        for (const t of answers.themes) if (cur.some((c) => themeHits[c].has(t))) bonus += 8;
-        if (!best || val + bonus > best.val) best = { val: val + bonus, order: [...cur] };
-        return;
-      }
-      for (const c of candidates) {
-        if (used.has(c)) continue;
-        used.add(c); cur.push(c);
-        permute(i + 1, val + clusterValue(c, wds[i]));
-        used.delete(c); cur.pop();
-      }
-    })(0, 0);
-
-    const pace = PACE[answers.pace];
-    const taken = new Set();
-    const primaries = new Set(best.order);
-    let theatreNights = 0;
-    const maxTheatre = Math.ceil(nDays / 2);
-    const theatres = scored.filter((p) => p.cat === "theatre").sort((a, b) => b.score - a.score);
-    const usedTheatres = new Set();
-
-    const days = best.order.map((cluster, i) => {
-      const date = dates[i], wd = date.getDay();
-      const budget = pace.hours;
-      const pick = [];
-      let hours = 0;
-      const tryAdd = (pool) => {
-        for (const p of pool) {
-          if (pick.length >= pace.maxStops) break;
-          if (taken.has(p.id) || !openOn(p, wd)) continue;
-          if (hours + p.dur > budget + 0.25) continue;
-          pick.push(p); taken.add(p.id); hours += p.dur + 0.3;
-        }
-      };
-      const ranked = (c) => sights.filter((p) => p.area === c).sort((a, b) => (b.score + (b.best === wd ? 4 : 0)) - (a.score + (a.best === wd ? 4 : 0)));
-      tryAdd(ranked(cluster));
-      for (const n of CLUSTERS[cluster].near) {
-        if (hours >= budget - 1.25) break;
-        tryAdd(ranked(n).filter((p) => !primaries.has(n) || p.score >= 8));
-      }
-
-      const ordered = orderStops(pick);
-      const timeline = [];
-      let t = pace.start;
-      let lunchDone = false;
-      ordered.forEach((p, idx) => {
-        if (idx > 0) {
-          const tr = travel(ordered[idx - 1], p);
-          timeline.push({ type: "move", text: tr.mode === "walk" ? `Walk ~${tr.mins} min (${tr.d.toFixed(1)} km)` : `Tube / bus ~${tr.mins} min` });
-          t += tr.mins;
-        }
-        if (!lunchDone && t >= 12.5 * 60) {
-          t = roundTo(t);
-          timeline.push({ type: "lunch", time: t, text: CLUSTERS[p.area].lunch });
-          t += answers.pace === "relaxed" ? 75 : 60; lunchDone = true;
-        }
-        t = roundTo(t);
-        timeline.push({ type: "stop", time: t, place: p });
-        t += p.dur * 60;
-      });
-      if (!lunchDone && ordered.length) timeline.splice(Math.min(3, timeline.length), 0, { type: "lunch", time: null, text: CLUSTERS[cluster].lunch });
-
-      // evening
-      let evening = null;
-      if (answers.evenings === "theatre" && theatreNights < maxTheatre && wd !== 0 && i % 2 === 0) {
-        const centre = ordered[ordered.length - 1] || byId.trafalgar;
-        const month = date.getMonth() + 1;
-        const th = theatres.filter((p) => !usedTheatres.has(p.id) && openOn(p, wd) && (!p.season || (month >= p.season[0] && month <= p.season[1])))
-          .sort((a, b) => (b.score - km(centre, b)) - (a.score - km(centre, a)))[0];
-        if (th) { usedTheatres.add(th.id); theatreNights++; evening = { type: "theatre", place: th }; }
-      }
-      if (!evening && answers.evenings !== "rest") evening = { type: "tip", text: CLUSTERS[cluster].evening };
-      if (!evening) evening = { type: "tip", text: "Relaxed dinner near your hotel — rest up for tomorrow." };
-
-      const walk = WALKS.find((w) => w.cluster === cluster && (answers.pace !== "packed" || w.themes.some((t) => answers.themes.includes(t))));
-      const events = answers.events === "yes" ? EVENTS.filter((e) => eventActive(e, date) && (e.cluster === cluster || !e.yearRound && (e.cluster === null || CLUSTERS[cluster].near.includes(e.cluster)))) : [];
-
-      return { i, date, wd, cluster, stops: ordered, timeline, evening, walk, events, end: t };
-    });
-
-    const tripEvents = answers.events === "yes" ? EVENTS.filter((e) => !e.yearRound && dates.some((d) => eventActive(e, d))) : [];
-    return { days, scored, tripEvents, dates };
-  }
-
-  function orderStops(ps) {
-    if (ps.length < 3) return ps;
-    let best = null;
-    for (const s of ps) {
-      const route = [s], rest = ps.filter((p) => p !== s);
-      let len = 0;
-      while (rest.length) {
-        const last = route[route.length - 1];
-        rest.sort((a, b) => km(last, a) - km(last, b));
-        len += km(last, rest[0]);
-        route.push(rest.shift());
-      }
-      if (!best || len < best.len) best = { len, route };
-    }
-    // start with an early-opening "must" if it is at either end
-    const r = best.route;
-    if (r[r.length - 1].must && !r[0].must) r.reverse();
-    return r;
-  }
-
-  // ───────────────────────── Map ─────────────────────────
-  const OFFLINE = !!window.LTG_ARTIFACT;
-  const map = L.map("map", { zoomControl: true, maxZoom: 18 }).setView([51.507, -0.13], 12);
-  map.getContainer().classList.add(OFFLINE ? "basemap-only" : "with-tiles");
-
-  // built-in base map (always drawn; visible where tiles are unavailable)
-  if (typeof BASEMAP !== "undefined") {
-    Object.entries(BASEMAP.parks).forEach(([name, ring]) => {
-      const poly = L.polygon(ring, { className: "bm-park", weight: 0, interactive: OFFLINE }).addTo(map);
-      if (OFFLINE) poly.bindTooltip(name, { sticky: true });
-    });
-    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
-    const setRiverWidth = () => {
-      const z = map.getZoom();
-      const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** z; // metres per pixel
-      river.setStyle({ weight: Math.max(3, 220 / mpp) });
-    };
-    const setZoomClass = () => map.getContainer().classList.toggle("z-low", map.getZoom() < 13);
-    map.on("zoomend", () => { setRiverWidth(); setZoomClass(); }); setRiverWidth(); setZoomClass();
-    if (OFFLINE) {
-      Object.entries(CLUSTERS).forEach(([k, c]) => {
-        const ps = PLACES.filter((p) => p.area === k);
-        if (!ps.length) return;
-        const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
-        L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-label", html: `<span>${c.name.split(/,| &/)[0]}</span>`, iconSize: [120, 16], iconAnchor: [60, -10] }) }).addTo(map);
-      });
-      map.attributionControl.addAttribution("Schematic base map · use “Open in Google Maps” for street detail");
-    }
-  }
-  if (!OFFLINE) {
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, className: "osm-tiles",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-  }
-
-  const layer = L.layerGroup().addTo(map);
-  const markers = {};
-
-  function popupHtml(p) {
-    return `<div class="pop"><strong>${esc(p.name)}</strong>
-      <div class="pop-meta">${esc(CATEGORIES[p.cat].label)} · ${COST[p.cost]} · ~${p.dur} h${p.days ? ` · ${p.days.length < 7 ? "Open " + p.days.map((d) => WD[d]).join(", ") : ""}` : ""}</div>
-      <p>${esc(p.desc)}</p><p class="pop-tip">💡 ${esc(p.tip)}</p>
-      <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + " London")}">Open in Google Maps ↗</a></div>`;
-  }
-
-  function showPlaces(list, fit = true) {
-    layer.clearLayers();
-    for (const k in markers) delete markers[k];
-    list.forEach((p) => {
-      const m = L.circleMarker([p.lat, p.lng], { radius: p.must ? 8 : 6, color: "#fff", weight: 1.5, fillColor: CATEGORIES[p.cat].color, fillOpacity: 0.95 })
-        .bindPopup(popupHtml(p)).bindTooltip(p.name);
-      m.addTo(layer); markers[p.id] = m;
-    });
-    if (fit && list.length) map.fitBounds(L.latLngBounds(list.map((p) => [p.lat, p.lng])).pad(0.1));
-  }
-
-  function showDay(day) {
-    layer.clearLayers();
-    for (const k in markers) delete markers[k];
-    const color = DAY_COLORS[day.i % DAY_COLORS.length];
-    const pts = day.stops.map((p) => [p.lat, p.lng]);
-    if (day.walk) L.polyline(day.walk.path, { color, weight: 3, opacity: 0.35, dashArray: "2 8" }).addTo(layer);
-    if (pts.length > 1) L.polyline(pts, { color, weight: 4, opacity: 0.8 }).addTo(layer);
-    day.stops.forEach((p, n) => {
-      const icon = L.divIcon({ className: "num-marker", html: `<span style="background:${color}">${n + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-      markers[p.id] = L.marker([p.lat, p.lng], { icon }).bindPopup(popupHtml(p)).bindTooltip(p.name).addTo(layer);
-    });
-    if (day.evening.place) {
-      const p = day.evening.place;
-      const icon = L.divIcon({ className: "num-marker", html: `<span style="background:${CATEGORIES.theatre.color}">🎭</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-      markers[p.id] = L.marker([p.lat, p.lng], { icon }).bindPopup(popupHtml(p)).addTo(layer);
-      pts.push([p.lat, p.lng]);
-    }
-    day.events.forEach((e) => {
-      L.marker([e.lat, e.lng], { icon: L.divIcon({ className: "num-marker", html: `<span class="ev">★</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-        .bindPopup(`<strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p>`).addTo(layer);
-    });
-    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.2));
-  }
-
-  function showWalk(w) {
-    layer.clearLayers();
-    L.polyline(w.path, { color: "#2e8b57", weight: 5, opacity: 0.85 }).addTo(layer);
-    L.circleMarker(w.path[0], { radius: 7, color: "#fff", fillColor: "#2e8b57", fillOpacity: 1 }).bindTooltip("Start").addTo(layer);
-    L.circleMarker(w.path[w.path.length - 1], { radius: 7, color: "#fff", fillColor: "#d1453b", fillOpacity: 1 }).bindTooltip("Finish").addTo(layer);
-    PLACES.filter((p) => w.path.some(([la, ln]) => km(p, { lat: la, lng: ln }) < 0.15)).forEach((p) => {
-      markers[p.id] = L.circleMarker([p.lat, p.lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: CATEGORIES[p.cat].color, fillOpacity: 0.95 }).bindPopup(popupHtml(p)).addTo(layer);
-    });
-    map.fitBounds(L.latLngBounds(w.path).pad(0.2));
-  }
-
-  function focusPlace(id) {
-    const p = byId[id];
-    if (!markers[id]) showPlaces([p], false);
-    map.flyTo([p.lat, p.lng], 16, { duration: 0.6 });
-    setTimeout(() => markers[id] && markers[id].openPopup(), 650);
-    if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" });
-  }
-
-  // legend
-  const legend = L.control({ position: "bottomleft" });
-  legend.onAdd = () => {
-    const d = L.DomUtil.create("div", "legend");
-    d.innerHTML = Object.values(CATEGORIES).map((c) => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join("");
-    return d;
+  const ICONS = {
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    next: '<path d="M9 18l6-6-6-6"/>',
+    close: '<path d="M18 6L6 18M6 6l12 12"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    locate: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    layers: '<path d="M12 2l10 6-10 6L2 8z"/><path d="M2 16l10 6 10-6"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    map: '<path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+    lunch: '<path d="M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M17 21V3c-2 0-4 2-4 6v5h4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    walk: '<circle cx="13" cy="4" r="2"/><path d="M9 20l3-6 3 3v5M7 12l3-4 4 1 3 3"/>',
+    star: '<path d="M12 2l3 7 7 .6-5.3 4.6L18.2 22 12 18.3 5.8 22l1.5-7.8L2 9.6 9 9z"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
   };
-  legend.addTo(map);
+  const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
-  // ───────────────────────── Wizard ─────────────────────────
-  const panel = $("#panel");
-  const KOFI_URL = "https://ko-fi.com/kipergil";
-  const kofiBox = () => `
-    <aside class="kofi" aria-label="Support this app">
-      <svg class="kofi-cup" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8z" fill="currentColor"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2l-2.3-2.1a1.4 1.4 0 0 1 2-2l.3.3.3-.3a1.4 1.4 0 0 1 2 2L10 15.2z" fill="var(--kofi-heart)"/></svg>
-      <div class="kofi-text"><b>Enjoying the planner?</b><span>It's free to use. If it helped your trip, you can buy me a coffee.</span></div>
-      <a class="kofi-btn" href="${KOFI_URL}" target="_blank" rel="noopener">Support on Ko-fi</a>
-    </aside>`;
+  // ───────────── questions ─────────────
+  const QUESTIONS = [
+    { key: "days", title: "How many days will you have in London?", type: "single", cols: 3,
+      options: [{ v: 4, l: "4 days", d: "The essentials" }, { v: 5, l: "5 days", d: "Essentials plus a neighbourhood" }, { v: 6, l: "6 days", d: "Room for Greenwich or Kew" }] },
+    { key: "start", title: "When does your trip start?", sub: "Dates decide market days, closing days and seasonal events.", type: "date" },
+    { key: "themes", title: "What are you most excited about?", sub: "Pick as many as you like. Each one gets time in your plan.", type: "multi",
+      options: Object.entries(THEMES).map(([v, t]) => ({ v, l: t.label })) },
+    { key: "pace", title: "What pace suits you?", type: "single",
+      options: [{ v: "relaxed", l: "Relaxed", d: "About 6 hours a day, long lunches" }, { v: "balanced", l: "Balanced", d: "About 8 hours, a good mix" }, { v: "packed", l: "Packed", d: "About 10 hours, see as much as possible" }] },
+    { key: "setting", title: "Indoors or outdoors?", sub: "London weather changes fast. This tilts the balance.", type: "single",
+      options: [{ v: "indoor", l: "Mostly indoors", d: "Museums, galleries, covered markets" }, { v: "mix", l: "A mix of both", d: "Recommended for most trips" }, { v: "outdoor", l: "Mostly outdoors", d: "Parks, walks and street life" }] },
+    { key: "budget", title: "What's your budget for attractions?", type: "single",
+      options: [{ v: "free", l: "Mostly free", d: "Many of London's best museums cost nothing" }, { v: "mixed", l: "Mixed", d: "A few paid highlights" }, { v: "splurge", l: "Treat myself", d: "Cost isn't a concern" }] },
+    { key: "evenings", title: "How do you like to spend evenings?", type: "single",
+      options: [{ v: "theatre", l: "Theatre and shows", d: "West End musicals, plays, opera" }, { v: "views", l: "Views, pubs and night walks", d: "Skyline, riverside, historic pubs" }, { v: "rest", l: "Early nights", d: "Dinner, then back to the hotel" }] },
+    { key: "company", title: "Who are you travelling with?", type: "single", cols: 2,
+      options: [{ v: "solo", l: "Just me" }, { v: "couple", l: "My partner" }, { v: "friends", l: "Friends" }, { v: "family", l: "Family with kids" }] },
+    { key: "events", title: "Include seasonal events during your dates?", type: "single", cols: 2,
+      options: [{ v: "yes", l: "Yes, include them", d: "Festivals, Christmas markets, ceremonies" }, { v: "no", l: "No, just places" }] },
+  ];
+  const DEFAULTS = { days: 5, start: todayISO(), themes: [], pace: "balanced", setting: "mix", budget: "mixed", evenings: "theatre", company: "couple", events: "yes" };
+  const optLabel = (key, v) => {
+    if (key === "start") return fmtDate(parseDate(v), { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    if (key === "themes") return v.map((t) => THEMES[t].label).join(", ") || "None";
+    const q = QUESTIONS.find((q) => q.key === key);
+    return (q.options.find((o) => String(o.v) === String(v)) || {}).l || v;
+  };
 
-  function renderWizard() {
-    const q = QUESTIONS[step];
-    const val = answers[q.key];
-    let body = "";
-    if (q.type === "date") {
-      body = `<input type="date" id="dateInput" class="date" value="${esc(val || todayISO())}">`;
-    } else {
-      body = `<div class="opts ${q.type === "multi" ? "multi" : ""}">` + q.options.map((o) => {
-        const on = q.type === "multi" ? (val || []).includes(o.v) : val === o.v;
-        return `<button class="opt ${on ? "on" : ""}" data-v="${esc(o.v)}" aria-pressed="${on}">
-          <span class="opt-l">${esc(o.l)}</span>${o.d ? `<span class="opt-d">${esc(o.d)}</span>` : ""}</button>`;
-      }).join("") + `</div>`;
-    }
-    const canNext = q.type !== "multi" || (val && val.length);
-    panel.innerHTML = `
-      <div class="wizard">
-        <div class="progress"><div style="width:${((step + 1) / QUESTIONS.length) * 100}%"></div></div>
-        <p class="stepno">Question ${step + 1} of ${QUESTIONS.length}</p>
-        <h2>${esc(q.title)}</h2>${q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ""}
-        ${body}
-        <div class="nav">
-          <button class="btn ghost" id="back" ${step === 0 ? "disabled" : ""}>Back</button>
-          <button class="btn primary" id="next" ${canNext ? "" : "disabled"}>${step === QUESTIONS.length - 1 ? "Build my guide ✨" : "Next"}</button>
-        </div>
-      </div>${kofiBox()}`;
+  // ───────────── state ─────────────
+  const S = {
+    screen: "home", step: 0,
+    answers: { ...DEFAULTS, ...store.get(K.last, {}) },
+    tripId: null, plan: null, tab: "plan", day: 0,
+    exploreCat: "all", exploreAll: false, mobileView: "list",
+  };
+  if (S.answers.start < todayISO()) S.answers.start = todayISO();
+  const trips = () => store.get(K.trips, []);
+  const setTrips = (t) => store.set(K.trips, t);
+  const currentTrip = () => trips().find((t) => t.id === S.tripId) || null;
+  const autoName = (a) => `London, ${fmtDate(parseDate(a.start), { day: "numeric", month: "short" })} · ${a.days} days`;
+  const sameAnswers = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-    panel.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
-      const raw = b.dataset.v;
-      const opt = q.options.find((o) => String(o.v) === raw);
-      if (q.type === "multi") {
-        const set = new Set(answers[q.key] || []);
-        set.has(opt.v) ? set.delete(opt.v) : set.add(opt.v);
-        answers[q.key] = [...set];
-        renderWizard();
-      } else {
-        answers[q.key] = opt.v;
-        save();
-        next();
-      }
-    }));
-    const di = $("#dateInput");
-    if (di) di.addEventListener("change", () => { answers.start = di.value || todayISO(); });
-    $("#back").addEventListener("click", () => { step = Math.max(0, step - 1); renderWizard(); });
-    $("#next").addEventListener("click", next);
+  const flow = $("#flow"), results = $("#results"), pane = $("#pane");
+
+  function show(screen) {
+    S.screen = screen;
+    flow.hidden = screen === "results";
+    results.hidden = screen !== "results";
+    $("#mobileSwitch").hidden = screen !== "results";
+    document.body.dataset.screen = screen;
+    window.scrollTo(0, 0);
   }
 
-  function next() {
-    const di = $("#dateInput");
-    if (di) answers.start = di.value || todayISO();
-    save();
-    if (step < QUESTIONS.length - 1) { step++; renderWizard(); }
-    else { plan = buildPlan(); renderResults("itinerary"); }
+  // ───────────── toast ─────────────
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 3600);
   }
 
-  // ───────────────────────── Results ─────────────────────────
-  let exploreCat = "all";
-  let exploreAll = false;
-
-  function summaryChips() {
-    const th = answers.themes.map((t) => THEMES[t].icon + " " + THEMES[t].label).join(" · ");
-    const d = parseDate(answers.start);
-    return `${answers.days} days from ${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${answers.pace} pace<br><span class="muted">${esc(th)}</span>`;
-  }
-
-  function renderResults(tab) {
-    panel.innerHTML = `
-      <div class="results">
-        <div class="res-head">
-          <div><h2>Your London guide</h2><p class="summary">${summaryChips()}</p></div>
-          <div class="res-actions">
-            <button class="btn ghost small" id="edit">Edit answers</button>
-            ${window.LTG_ARTIFACT ? "" : '<button class="btn ghost small" id="print">Print</button>'}
+  // ═════════════ HOME ═════════════
+  function renderHome() {
+    show("home");
+    const list = trips();
+    const hasLast = !!store.get(K.last, null) && S.answers.themes.length;
+    flow.innerHTML = `
+      <div class="flow-inner">
+        <section class="card hero">
+          <p class="eyebrow">First visit · 4 to 6 days</p>
+          <h1>Plan your London days around what you love</h1>
+          <p class="lede">Answer nine quick questions. You'll get a route for each day on a map, with walks, markets, shows and seasonal events that fit your dates.</p>
+          <div class="row-actions">
+            <button class="btn primary lg" id="startBtn">${icon("plus")}Start a new plan</button>
+            ${hasLast ? `<button class="btn lg" id="resumeBtn">Continue last plan</button>` : ""}
           </div>
-        </div>
-        <nav class="tabs" role="tablist">
-          ${["itinerary", "explore", "walks", "events"].map((t) => `<button role="tab" class="tab ${t === tab ? "on" : ""}" data-t="${t}" aria-selected="${t === tab}">${{ itinerary: "Itinerary", explore: "Explore", walks: "Walks", events: "Events" }[t]}</button>`).join("")}
-        </nav>
-        <div id="tabBody"></div>
-      </div>${kofiBox()}`;
-    panel.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => renderResults(b.dataset.t)));
-    $("#edit").addEventListener("click", () => { step = 0; renderWizard(); showPlaces(PLACES); });
-    if ($("#print")) $("#print").addEventListener("click", () => { if (tab !== "itinerary") renderResults("itinerary"); setTimeout(() => window.print(), 100); });
-    ({ itinerary: renderItinerary, explore: renderExplore, walks: renderWalks, events: renderEvents })[tab]();
+          <ul class="hero-facts">
+            <li><b>${PLACES.length}</b> hand-picked places</li>
+            <li><b>${WALKS.length}</b> walking routes</li>
+            <li><b>${Object.keys(CLUSTERS).length}</b> neighbourhoods</li>
+          </ul>
+        </section>
+        ${list.length ? `
+        <section class="saved">
+          <h2>Saved trips <span class="count">${list.length}</span></h2>
+          <ul class="trip-list">${list.map(tripCard).join("")}</ul>
+        </section>` : `
+        <p class="hint center">Plans you save appear here, so you can compare different choices.</p>`}
+        ${kofiBox()}
+      </div>`;
+    $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    const r = $("#resumeBtn");
+    if (r) r.onclick = () => { S.tripId = null; openResults(); };
+    bindTripList(flow);
   }
+
+  function tripSummary(a) {
+    const s = parseDate(a.start), e = new Date(s); e.setDate(e.getDate() + Number(a.days) - 1);
+    return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${optLabel("pace", a.pace)} pace`;
+  }
+  function tripCard(t) {
+    return `<li class="trip" data-id="${t.id}">
+      <button class="trip-open" data-open="${t.id}">
+        <span class="trip-name">${esc(t.name)}</span>
+        <span class="trip-meta">${esc(tripSummary(t.answers))}</span>
+        <span class="tags">${t.answers.themes.map((x) => `<span class="tag">${esc(THEMES[x].label)}</span>`).join("")}</span>
+      </button>
+      <button class="icon-btn danger" data-del="${t.id}" aria-label="Delete ${esc(t.name)}" title="Delete">${icon("trash")}</button>
+    </li>`;
+  }
+  function bindTripList(root) {
+    $$("[data-open]", root).forEach((b) => b.onclick = () => {
+      const t = trips().find((x) => x.id === b.dataset.open);
+      if (!t) return;
+      S.answers = { ...DEFAULTS, ...t.answers }; S.tripId = t.id; closeSheet(); openResults();
+    });
+    $$("[data-del]", root).forEach((b) => b.onclick = () => {
+      if (b.dataset.armed) {
+        setTrips(trips().filter((x) => x.id !== b.dataset.del));
+        if (S.tripId === b.dataset.del) S.tripId = null;
+        toast("Trip deleted");
+        updateSavedCount();
+        if (S.screen === "home") renderHome(); else renderSavedSheet();
+        if (S.screen === "results") renderHeaderActions();
+      } else {
+        b.dataset.armed = "1"; b.classList.add("armed"); b.innerHTML = "Delete?";
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove("armed"); b.innerHTML = icon("trash"); } }, 3000);
+      }
+    });
+  }
+
+  // ═════════════ WIZARD ═════════════
+  function renderWizard() {
+    show("wizard");
+    const total = QUESTIONS.length;
+    const review = S.step >= total;
+    const q = QUESTIONS[S.step];
+    const val = q && S.answers[q.key];
+    const segs = Array.from({ length: total + 1 }, (_, i) => `<span class="${i < S.step ? "done" : i === S.step ? "now" : ""}"></span>`).join("");
+    let body = "", canNext = true;
+
+    if (review) {
+      body = `<dl class="review">${QUESTIONS.map((qq, i) => `
+        <div class="review-row"><dt>${esc(qq.title.replace(/\?$/, ""))}</dt>
+        <dd>${esc(optLabel(qq.key, S.answers[qq.key]))}</dd>
+        <button class="link-btn" data-goto="${i}">Change</button></div>`).join("")}</dl>`;
+    } else if (q.type === "date") {
+      const s = parseDate(val || todayISO()), e = new Date(s); e.setDate(e.getDate() + Number(S.answers.days) - 1);
+      body = `<label class="field"><span>Arrival date</span><input type="date" id="dateInput" min="${todayISO()}" value="${esc(val || todayISO())}"></label>
+        <p class="hint" id="dateHint">Your plan runs ${fmtDate(s, { weekday: "long", day: "numeric", month: "long" })} to ${fmtDate(e, { weekday: "long", day: "numeric", month: "long" })}.</p>`;
+    } else if (q.type === "multi") {
+      canNext = (val || []).length > 0;
+      body = `<div class="chip-grid" role="group" aria-label="${esc(q.title)}">${q.options.map((o) => {
+        const on = (val || []).includes(o.v);
+        return `<button class="pick ${on ? "on" : ""}" data-v="${esc(o.v)}" aria-pressed="${on}">${icon("check", "tick")}<span>${esc(o.l)}</span></button>`;
+      }).join("")}</div>
+      <p class="hint" id="multiHint">${canNext ? `${val.length} selected` : "Choose at least one"}</p>`;
+    } else {
+      body = `<div class="opts cols-${q.cols || 1}" role="radiogroup" aria-label="${esc(q.title)}">${q.options.map((o) => {
+        const on = String(val) === String(o.v);
+        return `<button class="opt ${on ? "on" : ""}" role="radio" aria-checked="${on}" data-v="${esc(o.v)}">
+          <span class="radio" aria-hidden="true"></span>
+          <span class="opt-text"><span class="opt-l">${esc(o.l)}</span>${o.d ? `<span class="opt-d">${esc(o.d)}</span>` : ""}</span></button>`;
+      }).join("")}</div>`;
+    }
+
+    flow.innerHTML = `
+      <div class="flow-inner narrow">
+        <section class="card wizard" aria-labelledby="qTitle">
+          <div class="wiz-top">
+            <span class="step-label">${review ? "Review your answers" : `Question ${S.step + 1} of ${total}`}</span>
+            <button class="icon-btn" id="wizClose" aria-label="Close and go home" title="Close">${icon("close")}</button>
+          </div>
+          <div class="segments" aria-hidden="true">${segs}</div>
+          <h2 id="qTitle">${review ? "Ready to build your plan?" : esc(q.title)}</h2>
+          ${review ? `<p class="sub">Check your answers. You can change any of them.</p>` : q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ""}
+          <div class="wiz-body">${body}</div>
+          <div class="wiz-nav">
+            <button class="btn" id="wizBack" ${S.step === 0 ? "disabled" : ""}>${icon("back")}Back</button>
+            <button class="btn primary" id="wizNext" ${canNext ? "" : "disabled"}>${review ? "Build my plan" : "Next"}${review ? "" : icon("next")}</button>
+          </div>
+        </section>
+      </div>`;
+
+    $("#wizClose").onclick = renderHome;
+    $("#wizBack").onclick = () => { S.step = Math.max(0, S.step - 1); renderWizard(); };
+    $("#wizNext").onclick = wizNext;
+    $$("[data-goto]").forEach((b) => b.onclick = () => { S.step = +b.dataset.goto; renderWizard(); });
+
+    const di = $("#dateInput");
+    if (di) di.oninput = () => {
+      if (!di.value) return;
+      S.answers.start = di.value;
+      const s = parseDate(di.value), e = new Date(s); e.setDate(e.getDate() + Number(S.answers.days) - 1);
+      $("#dateHint").textContent = `Your plan runs ${fmtDate(s, { weekday: "long", day: "numeric", month: "long" })} to ${fmtDate(e, { weekday: "long", day: "numeric", month: "long" })}.`;
+    };
+    $$(".pick").forEach((b) => b.onclick = () => {
+      const set = new Set(S.answers.themes);
+      set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+      S.answers.themes = Object.keys(THEMES).filter((t) => set.has(t));
+      const on = set.has(b.dataset.v);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      $("#wizNext").disabled = !set.size;
+      $("#multiHint").textContent = set.size ? `${set.size} selected` : "Choose at least one";
+    });
+    $$(".opt").forEach((b) => b.onclick = () => {
+      const opt = q.options.find((o) => String(o.v) === b.dataset.v);
+      S.answers[q.key] = opt.v;
+      $$(".opt").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+      setTimeout(wizNext, 180);
+    });
+    const focusEl = $(".opt.on") || $(".opt") || $(".pick") || di || $("#wizNext");
+    if (focusEl && !isMobile()) focusEl.focus({ preventScroll: true });
+  }
+
+  function wizNext() {
+    store.set(K.last, S.answers);
+    if (S.step < QUESTIONS.length) { S.step++; renderWizard(); }
+    else openResults();
+  }
+
+  // ═════════════ RESULTS ═════════════
+  function openResults() {
+    S.plan = buildPlan(S.answers);
+    store.set(K.last, S.answers);
+    S.tab = "plan"; S.day = 0; S.exploreCat = "all"; S.exploreAll = false;
+    show("results");
+    initMap();
+    setMobileView("list");
+    renderPane();
+  }
+
+  function renderPane() {
+    const a = S.answers;
+    const t = currentTrip();
+    pane.innerHTML = `
+      <header class="trip-head">
+        <p class="eyebrow">${t ? "Saved trip" : "Your plan"}</p>
+        <h1 class="trip-title">${esc(t ? t.name : autoName(a))}</h1>
+        <p class="trip-meta">${esc(tripSummary(a))}</p>
+        <div class="tags">${a.themes.map((x) => `<span class="tag">${esc(THEMES[x].label)}</span>`).join("")}</div>
+        <div class="row-actions" id="headActions"></div>
+      </header>
+      <nav class="tabs" role="tablist">
+        ${[["plan", "Day by day"], ["explore", "Explore"], ["walks", "Walks"], ["events", "Events"]].map(([k, l]) =>
+          `<button role="tab" class="tab ${S.tab === k ? "on" : ""}" aria-selected="${S.tab === k}" data-tab="${k}">${l}</button>`).join("")}
+      </nav>
+      <div id="tabBody" class="tab-body"></div>
+      ${kofiBox()}`;
+    renderHeaderActions();
+    $$("[data-tab]", pane).forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; renderPane(); });
+    ({ plan: renderPlan, explore: renderExplore, walks: renderWalks, events: renderEvents })[S.tab]();
+  }
+
+  function renderHeaderActions() {
+    const box = $("#headActions");
+    if (!box) return;
+    const t = currentTrip();
+    const saved = t && sameAnswers(t.answers, S.answers);
+    box.innerHTML = `
+      <button class="btn ${saved ? "" : "primary"}" id="saveBtn" ${saved ? "disabled" : ""}>${icon(saved ? "check" : "bookmark")}${saved ? "Saved" : t ? "Save changes" : "Save this plan"}</button>
+      <button class="btn" id="editBtn">${icon("edit")}Change answers</button>`;
+    $("#saveBtn").onclick = () => {
+      if (t && !saved) {
+        setTrips(trips().map((x) => x.id === t.id ? { ...x, answers: { ...S.answers }, savedAt: Date.now() } : x));
+        toast("Changes saved"); renderPane(); updateSavedCount();
+      } else openSaveDialog();
+    };
+    $("#editBtn").onclick = () => { S.step = QUESTIONS.length; renderWizard(); };
+  }
+
+  // ── save dialog
+  function openSaveDialog() {
+    const dlg = $("#saveDialog");
+    const input = $("#tripName");
+    input.value = autoName(S.answers);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    input.select();
+  }
+  $("#saveForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#tripName").value.trim() || autoName(S.answers);
+    const id = "t" + Date.now().toString(36);
+    const ok = setTrips([{ id, name, answers: { ...S.answers }, savedAt: Date.now() }, ...trips()]);
+    $("#saveDialog").close();
+    if (!ok) { toast("Couldn't save: this browser is blocking storage."); return; }
+    S.tripId = id; toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+  });
+  $("#saveCancel").onclick = () => $("#saveDialog").close();
+
+  // ── saved trips sheet (from the app bar)
+  function renderSavedSheet() {
+    const list = trips();
+    $("#sheetBody").innerHTML = list.length
+      ? `<ul class="trip-list">${list.map(tripCard).join("")}</ul>`
+      : `<p class="hint">No saved trips yet. Build a plan and press <b>Save this plan</b>.</p>`;
+    bindTripList($("#sheetBody"));
+  }
+  function openSheet() { renderSavedSheet(); const d = $("#savedSheet"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  function closeSheet() { const d = $("#savedSheet"); if (d.open) d.close(); }
+  $("#sheetClose").onclick = closeSheet;
+  function updateSavedCount() { const n = trips().length; const c = $("#savedCount"); c.textContent = n; c.hidden = !n; }
+
+  // ── Day by day
+  function renderPlan() {
+    const body = $("#tabBody");
+    const day = S.plan.days[S.day];
+    const color = DAY_COLORS[S.day % DAY_COLORS.length];
+    const offline = store.get(K.offline, null);
+    const stopIdx = new Map(day.stops.map((p, i) => [p.id, i + 1]));
+
+    const tl = day.timeline.map((e) => {
+      if (e.type === "move") return `<li class="tl-move">${icon(e.text.startsWith("Walk") ? "walk" : "route")}${esc(e.text)}</li>`;
+      if (e.type === "lunch") return `<li class="tl-item tl-note"><span class="tl-time">${e.time ? fmtTime(e.time) : ""}</span><span class="tl-mark note">${icon("lunch")}</span>
+        <div class="tl-main"><b>Lunch</b><span class="muted">${esc(e.text)}</span></div></li>`;
+      const p = e.place;
+      return `<li class="tl-item"><span class="tl-time">${fmtTime(e.time)}</span><span class="tl-mark" style="--c:${color}">${stopIdx.get(p.id)}</span>
+        <div class="tl-main">
+          <button class="place-link" data-focus="${p.id}">${esc(p.name)}</button>
+          <span class="meta">${esc(CATEGORIES[p.cat].label)} · about ${p.dur} h · ${COST[p.cost]}</span>
+          ${whyLine(p) ? `<span class="why">${esc(whyLine(p))}</span>` : ""}
+          <span class="tip">${esc(p.tip)}</span>
+          <a class="dir-link" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions ${icon("next")}</a>
+        </div></li>`;
+    }).join("");
+
+    const ev = day.evening.type === "theatre"
+      ? `<b>Evening show</b><span><button class="place-link inline" data-focus="${day.evening.place.id}">${esc(day.evening.place.name)}</button>. ${esc(day.evening.place.tip)}</span>`
+      : `<b>Evening</b><span>${esc(day.evening.text)}</span>`;
+
+    body.innerHTML = `
+      <div class="daybar" role="tablist" aria-label="Days">
+        ${S.plan.days.map((d, i) => `<button class="daychip ${i === S.day ? "on" : ""}" style="--c:${DAY_COLORS[i % DAY_COLORS.length]}" data-day="${i}" role="tab" aria-selected="${i === S.day}">
+          <span class="dc-num">Day ${i + 1}</span><span class="dc-date">${fmtDate(d.date, { weekday: "short", day: "numeric" })}</span></button>`).join("")}
+      </div>
+      <article class="day" style="--c:${color}">
+        <header class="day-head">
+          <div>
+            <p class="eyebrow" style="color:${color}">Day ${S.day + 1} · ${fmtDate(day.date, { weekday: "long", day: "numeric", month: "long" })}</p>
+            <h2>${esc(CLUSTERS[day.cluster].name)}</h2>
+            <p class="muted small">${day.stops.length} stops${day.walk ? ` · ${day.walk.name} walk` : ""}</p>
+          </div>
+          <button class="btn sm only-mobile" id="dayOnMap">${icon("map")}Map</button>
+        </header>
+        ${day.events.length ? `<div class="ev-row">${day.events.map((e) => `<span class="ev-chip">${icon("star")}${esc(e.name)}</span>`).join("")}</div>` : ""}
+        <ol class="timeline">${tl}</ol>
+        <div class="day-foot">
+          <div class="foot-row">${icon("moon")}<div>${ev}</div></div>
+          ${day.walk ? `<div class="foot-row">${icon("walk")}<div><b>Walk it</b><span><button class="place-link inline" data-walk="${day.walk.id}">${esc(day.walk.name)}</button> (${day.walk.km} km) links several of today's stops.</span></div></div>` : ""}
+        </div>
+      </article>
+      <div class="day-nav">
+        <button class="btn" data-step="-1" ${S.day === 0 ? "disabled" : ""}>${icon("back")}Previous day</button>
+        <button class="btn" data-step="1" ${S.day === S.plan.days.length - 1 ? "disabled" : ""}>Next day${icon("next")}</button>
+      </div>
+      ${ARTIFACT ? `
+      <section class="panel">
+        <div><b>Full street map, location and offline use</b><p class="muted small">This shared copy shows a simplified map. Open the full version for detailed streets, your live location and offline use.</p></div>
+        <a class="btn" href="https://london-tourist-guide.vercel.app" target="_blank" rel="noopener">Open full version${icon("next")}</a>
+      </section>` : `
+      <section class="panel offline-panel">
+        <div><b>Use it offline</b><p class="muted small">${offline ? `Map saved for offline use on ${fmtDate(new Date(offline.at), { day: "numeric", month: "short" })} (${offline.count} map pieces).` : "Save the map around your plan so it works without internet. The app itself already works offline once loaded."}</p></div>
+        <button class="btn" id="offlineBtn">${icon("download")}${offline ? "Update offline map" : "Save map offline"}</button>
+      </section>`}
+      <p class="disclaimer">Times are estimates. Opening hours, prices and event dates change, so check official websites and book timed tickets for big attractions. Contactless cards work on all buses and the Tube, with a daily fare cap.</p>`;
+
+    $$("[data-day]", body).forEach((b) => b.onclick = () => { S.day = +b.dataset.day; renderPlan(); scrollPaneTop(); });
+    $$("[data-step]", body).forEach((b) => b.onclick = () => { S.day += +b.dataset.step; renderPlan(); scrollPaneTop(); });
+    const dm = $("#dayOnMap"); if (dm) dm.onclick = () => setMobileView("map");
+    bindFocus(body);
+    $$("[data-walk]", body).forEach((b) => b.onclick = () => { setMobileView("map"); showWalk(WALKS.find((w) => w.id === b.dataset.walk)); });
+    const ob = $("#offlineBtn"); if (ob) ob.onclick = () => downloadOffline(ob);
+    const chip = $(".daychip.on", body); if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
+    showDay(day);
+  }
+  function scrollPaneTop() { const tabs = $(".tabs", pane); if (tabs) tabs.scrollIntoView({ block: "start" }); }
 
   function whyLine(p) {
     if (!p.matches || !p.matches.length) return p.must ? "Iconic must-see" : "";
     return (p.must ? "Must-see · " : "") + p.matches.map((t) => THEMES[t].label).join(", ");
   }
-
-  function renderItinerary() {
-    const body = $("#tabBody");
-    body.innerHTML = plan.days.map((day) => {
-      const color = DAY_COLORS[day.i % DAY_COLORS.length];
-      const dateStr = day.date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-      const tl = day.timeline.map((e) => {
-        if (e.type === "move") return `<li class="move">${esc(e.text)}</li>`;
-        if (e.type === "lunch") return `<li class="lunch"><span class="time">${e.time ? fmtTime(e.time) : ""}</span><span>🍽️ <b>Lunch</b> — ${esc(e.text)}</span></li>`;
-        const p = e.place;
-        return `<li class="stop"><span class="time">${fmtTime(e.time)}</span>
-          <button class="stop-btn" data-id="${p.id}"><span class="dot" style="background:${CATEGORIES[p.cat].color}"></span>
-          <span class="stop-main"><span><b>${esc(p.name)}</b> <span class="muted small">· ~${p.dur} h · ${COST[p.cost]}</span></span>
-          <span class="why">${esc(whyLine(p))}</span><span class="tip">💡 ${esc(p.tip)}</span></span></button></li>`;
-      }).join("");
-      const ev = day.evening.type === "theatre"
-        ? `🎭 <b>Evening show:</b> <button class="linkish" data-id="${day.evening.place.id}">${esc(day.evening.place.name)}</button> — ${esc(day.evening.place.desc)} <span class="muted">${esc(day.evening.place.tip)}</span>`
-        : `🌙 <b>Evening:</b> ${esc(day.evening.text)}`;
-      return `<article class="day" style="--day:${color}">
-        <header><div><span class="daynum">Day ${day.i + 1}</span><h3>${esc(CLUSTERS[day.cluster].name)}</h3><p class="muted">${esc(dateStr)}</p></div>
-          <button class="btn small" data-day="${day.i}">Show on map</button></header>
-        ${day.events.length ? `<div class="evchips">${day.events.map((e) => `<span class="evchip">★ ${esc(e.name)}</span>`).join("")}</div>` : ""}
-        <ol class="timeline">${tl}</ol>
-        <p class="evening">${ev}</p>
-        ${day.walk ? `<p class="walknote">🚶 <b>Walk it:</b> <button class="linkish" data-walk="${day.walk.id}">${esc(day.walk.name)}</button> (${day.walk.km} km) links several of today's stops.</p>` : ""}
-      </article>`;
-    }).join("") + `<p class="disclaimer">Times are estimates. Opening hours, prices and event dates change — always check official websites and pre-book timed tickets for big attractions. Get around with contactless/Oyster; a daily fare cap applies.</p>`;
-
-    body.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { showDay(plan.days[+b.dataset.day]); if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" }); }));
-    bindFocus(body);
-    body.querySelectorAll("[data-walk]").forEach((b) => b.addEventListener("click", () => showWalk(WALKS.find((w) => w.id === b.dataset.walk))));
-    if (plan.days[0]) showDay(plan.days[0]);
-  }
+  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
 
   function bindFocus(root) {
-    root.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => focusPlace(b.dataset.id)));
+    $$("[data-focus]", root).forEach((b) => b.onclick = () => focusPlace(b.dataset.focus));
   }
 
+  // ── Explore
   function renderExplore() {
     const body = $("#tabBody");
-    const list = plan.scored.filter((p) => exploreCat === "all" || p.cat === exploreCat).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const list = S.plan.scored.filter((p) => S.exploreCat === "all" || p.cat === S.exploreCat).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
     const LIMIT = 10;
-    const shown = exploreAll ? list : list.slice(0, LIMIT);
+    const shown = S.exploreAll ? list : list.slice(0, LIMIT);
     body.innerHTML = `
-      <div class="chips">
-        <button class="chip ${exploreCat === "all" ? "on" : ""}" data-c="all">All (${PLACES.length})</button>
-        ${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip ${exploreCat === k ? "on" : ""}" data-c="${k}"><i style="background:${c.color}"></i>${c.label}</button>`).join("")}
+      <div class="filter-row" role="group" aria-label="Filter by type">
+        <button class="filter ${S.exploreCat === "all" ? "on" : ""}" data-c="all">All</button>
+        ${Object.entries(CATEGORIES).map(([k, c]) => `<button class="filter ${S.exploreCat === k ? "on" : ""}" data-c="${k}"><i style="background:${c.color}"></i>${c.label}</button>`).join("")}
       </div>
-      <p class="muted small">Sorted by how well each place matches your answers.</p>
+      <p class="muted small">${list.length} places, best matches first.</p>
       <ul class="plist">${shown.map((p) => `
-        <li><button class="pitem" data-id="${p.id}"><span class="dot" style="background:${CATEGORIES[p.cat].color}"></span>
-          <span><span><b>${esc(p.name)}</b>${p.must ? ' <span class="badge">Must-see</span>' : ""}</span>
-          <span class="muted small">${esc(CLUSTERS[p.area].name)} · ${COST[p.cost]} · ${p.indoor === true ? "Indoor" : p.indoor === false ? "Outdoor" : "In & out"}</span>
+        <li><button class="pitem" data-focus="${p.id}"><i class="dot" style="background:${CATEGORIES[p.cat].color}"></i>
+          <span class="pitem-main"><span class="pitem-title">${esc(p.name)}${p.must ? '<span class="badge">Must-see</span>' : ""}</span>
+          <span class="meta">${esc(CLUSTERS[p.area].name)} · ${COST[p.cost]} · ${p.indoor === true ? "Indoors" : p.indoor === false ? "Outdoors" : "Indoors and out"}</span>
           <span class="desc">${esc(p.desc)}</span></span></button></li>`).join("")}
       </ul>
-      ${list.length > LIMIT ? `<button class="btn ghost small" id="more">${exploreAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
-    body.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { exploreCat = b.dataset.c; exploreAll = false; renderExplore(); }));
-    const more = $("#more");
-    if (more) more.addEventListener("click", () => { exploreAll = !exploreAll; renderExplore(); });
+      ${list.length > LIMIT ? `<button class="btn block" id="more">${S.exploreAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
+    $$(".filter", body).forEach((b) => b.onclick = () => { S.exploreCat = b.dataset.c; S.exploreAll = false; renderExplore(); });
+    const more = $("#more"); if (more) more.onclick = () => { S.exploreAll = !S.exploreAll; renderExplore(); };
     bindFocus(body);
     showPlaces(list);
   }
 
+  // ── Walks
   function renderWalks() {
     const body = $("#tabBody");
-    const ranked = [...WALKS].sort((a, b) => b.themes.filter((t) => answers.themes.includes(t)).length - a.themes.filter((t) => answers.themes.includes(t)).length);
-    body.innerHTML = `<ul class="plist">${ranked.map((w) => `
-      <li><button class="pitem" data-walk="${w.id}"><span class="dot" style="background:#2e8b57"></span>
-        <span><b>${esc(w.name)}</b><span class="muted small">${w.km} km · ${esc(w.time)} · ${esc(CLUSTERS[w.cluster].name)}</span>
-        <span class="desc">${esc(w.desc)}</span>
-        <span class="small muted">${w.themes.map((t) => THEMES[t].icon + " " + THEMES[t].label).join(" · ")}</span></span></button></li>`).join("")}</ul>`;
-    body.querySelectorAll("[data-walk]").forEach((b) => b.addEventListener("click", () => { showWalk(WALKS.find((w) => w.id === b.dataset.walk)); if (window.innerWidth < 900) $("#map").scrollIntoView({ behavior: "smooth" }); }));
+    const score = (w) => w.themes.filter((t) => S.answers.themes.includes(t)).length;
+    const ranked = [...WALKS].sort((a, b) => score(b) - score(a));
+    body.innerHTML = `<p class="muted small">Classic routes, best matches first. Tap one to see it on the map.</p>
+      <ul class="plist">${ranked.map((w) => `
+      <li><button class="pitem" data-walk="${w.id}"><span class="walk-ic">${icon("walk")}</span>
+        <span class="pitem-main"><span class="pitem-title">${esc(w.name)}</span>
+        <span class="meta">${w.km} km · ${esc(w.time)} · ${esc(CLUSTERS[w.cluster].name)}</span>
+        <span class="desc">${esc(w.desc)}</span></span></button></li>`).join("")}</ul>`;
+    $$("[data-walk]", body).forEach((b) => b.onclick = () => { setMobileView("map"); showWalk(WALKS.find((w) => w.id === b.dataset.walk)); });
     showWalk(ranked[0]);
   }
 
+  // ── Events
   function renderEvents() {
     const body = $("#tabBody");
-    const md = (a) => new Date(2000, a[0] - 1, a[1]).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-    const during = plan.tripEvents;
+    const md = (a) => fmtDate(new Date(2000, a[0] - 1, a[1]), { day: "numeric", month: "short" });
+    const during = S.answers.events === "yes" ? S.plan.tripEvents : EVENTS.filter((e) => !e.yearRound && S.plan.dates.some((d) => Engine.eventActive(e, d)));
     const others = EVENTS.filter((e) => !e.yearRound && !during.includes(e));
-    const item = (e) => `<li><div class="pitem static"><span class="dot" style="background:#e08a00"></span><span><b>${esc(e.name)}</b>
-      <span class="muted small">${md(e.from)} – ${md(e.to)}</span><span class="desc">${esc(e.desc)}</span></span></div></li>`;
+    const item = (e) => `<li><div class="pitem static"><span class="walk-ic ev">${icon("star")}</span><span class="pitem-main"><span class="pitem-title">${esc(e.name)}</span>
+      <span class="meta">Usually ${md(e.from)} – ${md(e.to)}</span><span class="desc">${esc(e.desc)}</span></span></div></li>`;
     body.innerHTML = `
-      <h4>During your trip</h4>
-      ${during.length ? `<ul class="plist">${during.map(item).join("")}</ul>` : `<p class="muted">No major seasonal events match your dates — but the Changing of the Guard runs year-round.</p>`}
-      <details><summary>The rest of the year (${others.length})</summary><ul class="plist">${others.map(item).join("")}</ul></details>
-      <p class="disclaimer">Event windows are typical dates and shift each year — check before you go.</p>`;
-    layer.clearLayers();
+      <h3 class="sec-title">During your trip</h3>
+      ${during.length ? `<ul class="plist">${during.map(item).join("")}</ul>` : `<p class="muted">No big seasonal events fall on your dates. The Changing of the Guard runs all year.</p>`}
+      <details class="more-events"><summary>Rest of the year (${others.length})</summary><ul class="plist">${others.map(item).join("")}</ul></details>
+      <p class="disclaimer">Dates shown are typical and shift each year. Check before you go.</p>`;
+    clearOverlay();
     const pts = during.map((e) => [e.lat, e.lng]);
-    during.forEach((e) => L.marker([e.lat, e.lng], { icon: L.divIcon({ className: "num-marker", html: `<span class="ev">★</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).bindPopup(`<strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p>`).addTo(layer));
-    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3));
+    during.forEach((e) => L.marker([e.lat, e.lng], { icon: pinIcon(icon("star"), "#d07a00") }).bindPopup(`<div class="pop"><strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p></div>`).addTo(overlay));
+    if (pts.length) fit(pts, 0.3);
   }
 
-  // ───────────────────────── Boot ─────────────────────────
-  showPlaces(PLACES);
-  renderWizard();
-  window.__ltg = { buildPlan: () => buildPlan(), setAnswers: (a) => { answers = { ...DEFAULTS, ...a }; } };
+  // ── mobile list/map switch
+  function setMobileView(v) {
+    S.mobileView = v;
+    results.classList.toggle("show-map", v === "map");
+    $$("#mobileSwitch button").forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    if (map) requestAnimationFrame(() => { map.invalidateSize(); if (pendingFit) { const f = pendingFit; pendingFit = null; fit(...f); } });
+  }
+  $$("#mobileSwitch button").forEach((b) => b.onclick = () => setMobileView(b.dataset.view));
+
+  // ═════════════ MAP ═════════════
+  let map, base, overlay, markers = {}, pendingFit = null;
+  const hasGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+  const styleUrl = () => {
+    const simple = store.get(K.style, "detailed") === "simple";
+    return `https://tiles.openfreemap.org/styles/${darkMode() ? (simple ? "dark" : "fiord") : (simple ? "positron" : "bright")}`;
+  };
+
+  function initMap() {
+    if (map) return;
+    map = L.map("map", { zoomControl: false, maxZoom: 19, minZoom: 9 }).setView([51.507, -0.13], 12);
+    L.control.zoom({ position: "topright" }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    setBase();
+    overlay = L.layerGroup().addTo(map);
+
+    const ctl = L.control({ position: "topright" });
+    ctl.onAdd = () => {
+      const d = L.DomUtil.create("div", "map-ctl");
+      d.innerHTML = `
+        <button id="locBtn" title="Show my location" aria-label="Show my location">${icon("locate")}</button>
+        ${ARTIFACT ? "" : `<button id="styleBtn" title="Switch map detail" aria-label="Switch map detail">${icon("layers")}</button>`}`;
+      L.DomEvent.disableClickPropagation(d);
+      return d;
+    };
+    ctl.addTo(map);
+    $("#locBtn").onclick = toggleLocate;
+    const sb = $("#styleBtn");
+    if (sb) sb.onclick = () => {
+      const next = store.get(K.style, "detailed") === "simple" ? "detailed" : "simple";
+      store.set(K.style, next); setBase(); toast(next === "simple" ? "Simple map" : "Detailed map");
+    };
+
+    const legend = L.control({ position: "bottomleft" });
+    legend.onAdd = () => {
+      const d = L.DomUtil.create("details", "legend");
+      d.innerHTML = `<summary>Key</summary><div>${Object.values(CATEGORIES).map((c) => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join("")}</div>`;
+      L.DomEvent.disableClickPropagation(d);
+      return d;
+    };
+    legend.addTo(map);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", setBase);
+  }
+
+  function setBase() {
+    if (base) { map.removeLayer(base); base = null; }
+    if (ARTIFACT) { drawSchematic(); return; }
+    if (hasGL && L.maplibreGL) {
+      base = L.maplibreGL({ style: styleUrl(), attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+      // keep rail and Tube stations, drop the dense bus-stop icons
+      const gl = base.getMaplibreMap();
+      gl.on("load", () => { if (gl.getLayer("poi_transit")) gl.setFilter("poi_transit", ["match", ["get", "class"], ["rail"], true, false]); });
+    } else {
+      base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    }
+  }
+
+  // schematic base (artifact viewer blocks external map tiles)
+  let schematicDrawn = false;
+  function drawSchematic() {
+    if (schematicDrawn || typeof BASEMAP === "undefined") return;
+    schematicDrawn = true;
+    map.getContainer().classList.add("schematic");
+    Object.entries(BASEMAP.parks).forEach(([name, ring]) => L.polygon(ring, { className: "bm-park", weight: 0 }).bindTooltip(name, { sticky: true }).addTo(map));
+    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
+    const w = () => { const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** map.getZoom(); river.setStyle({ weight: Math.max(3, 220 / mpp) }); map.getContainer().classList.toggle("z-low", map.getZoom() < 13); };
+    map.on("zoomend", w); w();
+    Object.entries(CLUSTERS).forEach(([k, c]) => {
+      const ps = PLACES.filter((p) => p.area === k);
+      const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
+      L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-label", html: `<span>${c.name.split(/,| &/)[0]}</span>`, iconSize: [120, 16], iconAnchor: [60, -10] }) }).addTo(map);
+    });
+    map.attributionControl.addAttribution("Simplified map · use Directions for street detail");
+  }
+
+  function clearOverlay() { overlay.clearLayers(); markers = {}; }
+  function fit(pts, pad = 0.15) {
+    if (!pts.length) return;
+    if (isMobile() && S.mobileView !== "map") { pendingFit = [pts, pad]; return; }
+    const b = L.latLngBounds(pts).pad(pad);
+    map.fitBounds(b, { maxZoom: 16, paddingTopLeft: [10, 10], paddingBottomRight: [10, 40] });
+  }
+  const pinIcon = (html, color, cls = "") => L.divIcon({ className: "pin " + cls, html: `<span style="--c:${color}">${html}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+
+  function popupHtml(p) {
+    return `<div class="pop"><strong>${esc(p.name)}</strong>
+      <span class="pop-meta">${esc(CATEGORIES[p.cat].label)} · ${COST[p.cost]} · about ${p.dur} h${p.days && p.days.length < 7 ? ` · Open ${p.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")}` : ""}</span>
+      <p>${esc(p.desc)}</p><p class="pop-tip">${esc(p.tip)}</p>
+      <a href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a></div>`;
+  }
+
+  function showPlaces(list) {
+    clearOverlay();
+    list.forEach((p) => {
+      markers[p.id] = L.circleMarker([p.lat, p.lng], { radius: p.must ? 8 : 6, color: "#fff", weight: 2, fillColor: CATEGORIES[p.cat].color, fillOpacity: 1 })
+        .bindPopup(popupHtml(p)).bindTooltip(p.name).addTo(overlay);
+    });
+    fit(list.map((p) => [p.lat, p.lng]), 0.08);
+  }
+
+  function showDay(day) {
+    clearOverlay();
+    const color = DAY_COLORS[day.i % DAY_COLORS.length];
+    const pts = day.stops.map((p) => [p.lat, p.lng]);
+    if (day.walk) L.polyline(day.walk.path, { color, weight: 3, opacity: 0.45, dashArray: "2 8", interactive: false }).addTo(overlay);
+    if (pts.length > 1) L.polyline(pts, { color, weight: 4, opacity: 0.85, interactive: false }).addTo(overlay);
+    day.stops.forEach((p, n) => { markers[p.id] = L.marker([p.lat, p.lng], { icon: pinIcon(n + 1, color) }).bindPopup(popupHtml(p)).bindTooltip(p.name).addTo(overlay); });
+    if (day.evening.place) {
+      const p = day.evening.place;
+      markers[p.id] = L.marker([p.lat, p.lng], { icon: pinIcon(icon("moon"), "#1d2a44") }).bindPopup(popupHtml(p)).addTo(overlay);
+      pts.push([p.lat, p.lng]);
+    }
+    day.events.filter((e) => !e.yearRound).forEach((e) => L.marker([e.lat, e.lng], { icon: pinIcon(icon("star"), "#d07a00", "small") }).bindPopup(`<div class="pop"><strong>${esc(e.name)}</strong><p>${esc(e.desc)}</p></div>`).addTo(overlay));
+    fit(pts, 0.2);
+  }
+
+  function showWalk(w) {
+    clearOverlay();
+    L.polyline(w.path, { color: "#2b8a57", weight: 5, opacity: 0.9 }).addTo(overlay);
+    L.marker(w.path[0], { icon: pinIcon("A", "#2b8a57") }).bindTooltip("Start").addTo(overlay);
+    L.marker(w.path[w.path.length - 1], { icon: pinIcon("B", "#c8102e") }).bindTooltip("Finish").addTo(overlay);
+    PLACES.filter((p) => w.path.some(([la, ln]) => km(p, { lat: la, lng: ln }) < 0.15)).forEach((p) => {
+      markers[p.id] = L.circleMarker([p.lat, p.lng], { radius: 6, color: "#fff", weight: 2, fillColor: CATEGORIES[p.cat].color, fillOpacity: 1 }).bindPopup(popupHtml(p)).addTo(overlay);
+    });
+    fit(w.path, 0.2);
+  }
+
+  function focusPlace(id) {
+    const p = byId[id];
+    if (!markers[id]) markers[id] = L.circleMarker([p.lat, p.lng], { radius: 8, color: "#fff", weight: 2, fillColor: CATEGORIES[p.cat].color, fillOpacity: 1 }).bindPopup(popupHtml(p)).addTo(overlay);
+    setMobileView("map");
+    requestAnimationFrame(() => {
+      map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 16), { duration: 0.5 });
+      setTimeout(() => markers[id] && markers[id].openPopup(), 550);
+    });
+  }
+
+  // ── location on demand
+  let watchId = null, youMarker = null, youCircle = null, firstFix = false, lastPos = null;
+  function toggleLocate() {
+    if (watchId !== null) { stopLocate(); return; }
+    if (!("geolocation" in navigator)) { toast("This browser can't share your location."); return; }
+    $("#locBtn").classList.add("busy");
+    firstFix = true;
+    try {
+      watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+    } catch (e) { onPosErr({ code: 0 }); }
+  }
+  function stopLocate() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    if (youMarker) { map.removeLayer(youMarker); map.removeLayer(youCircle); youMarker = youCircle = null; }
+    $("#locBtn").classList.remove("busy", "on");
+    $("#locChip").hidden = true;
+  }
+  function onPos(pos) {
+    const ll = [pos.coords.latitude, pos.coords.longitude];
+    lastPos = { lat: ll[0], lng: ll[1] };
+    const btn = $("#locBtn"); btn.classList.remove("busy"); btn.classList.add("on");
+    if (!youMarker) {
+      youCircle = L.circle(ll, { radius: pos.coords.accuracy, className: "you-acc", interactive: false }).addTo(map);
+      youMarker = L.marker(ll, { icon: L.divIcon({ className: "you", html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 1000, keyboard: false }).bindTooltip("You are here").addTo(map);
+    } else { youMarker.setLatLng(ll); youCircle.setLatLng(ll).setRadius(pos.coords.accuracy); }
+    if (firstFix) { firstFix = false; setMobileView("map"); map.flyTo(ll, Math.max(map.getZoom(), 15), { duration: 0.6 }); }
+    updateLocChip(pos.coords.accuracy);
+  }
+  function updateLocChip(acc) {
+    if (!lastPos) return;
+    const chip = $("#locChip");
+    const centre = { lat: 51.5074, lng: -0.1278 };
+    let text;
+    if (km(lastPos, centre) > 40) text = `You're ${Math.round(km(lastPos, centre))} km from central London`;
+    else {
+      const pool = S.tab === "plan" && S.plan ? S.plan.days[S.day].stops : PLACES;
+      const near = pool.map((p) => ({ p, d: km(lastPos, p) })).sort((a, b) => a.d - b.d)[0];
+      text = !near ? "Location found" : near.d < 0.06 ? `You're at ${near.p.name}` : `${fmtDist(near.d)} to ${near.p.name}`;
+    }
+    $("#locText").textContent = text;
+    $("#locAcc").textContent = acc ? `±${Math.round(acc)} m` : "";
+    chip.hidden = false;
+  }
+  function onPosErr(err) {
+    stopLocate();
+    toast(err.code === 1 ? "Location is blocked. Allow location for this site in your browser settings, then try again." : "Couldn't find your location. Check that location services are on.");
+  }
+  $("#locCenter").onclick = () => { if (lastPos) map.flyTo([lastPos.lat, lastPos.lng], Math.max(map.getZoom(), 16), { duration: 0.5 }); };
+  $("#locStop").onclick = stopLocate;
+
+  // ── offline map download
+  async function downloadOffline(btn) {
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) {
+      toast("Offline maps need the installed site. Reload the page once, then try again."); return;
+    }
+    if (!navigator.onLine) { toast("You're offline. Connect to the internet to save the map."); return; }
+    const pts = S.plan.days.flatMap((d) => d.stops.concat(d.evening.place ? [d.evening.place] : []));
+    const lat = pts.map((p) => p.lat), lng = pts.map((p) => p.lng);
+    const bb = { s: Math.min(...lat) - 0.01, n: Math.max(...lat) + 0.01, w: Math.min(...lng) - 0.015, e: Math.max(...lng) + 0.015 };
+    const t2x = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z);
+    const t2y = (la, z) => { const r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+    btn.disabled = true;
+    const label = btn.innerHTML;
+    try {
+      const style = await (await fetch(styleUrl())).json();
+      const srcUrl = Object.values(style.sources).find((s) => s.type === "vector" && s.url).url;
+      const tmpl = (await (await fetch(srcUrl)).json()).tiles[0];
+      const urls = [];
+      for (let z = 10; z <= 14; z++)
+        for (let x = t2x(bb.w, z); x <= t2x(bb.e, z); x++)
+          for (let y = t2y(bb.n, z); y <= t2y(bb.s, z); y++) urls.push(tmpl.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+      const stacks = new Set();
+      style.layers.forEach((l) => { const f = l.layout && l.layout["text-font"]; if (Array.isArray(f) && f.every((s) => typeof s === "string")) stacks.add(f.join(",")); });
+      stacks.forEach((s) => ["0-255", "256-511", "8192-8447"].forEach((r) => urls.push(style.glyphs.replace("{fontstack}", encodeURIComponent(s)).replace("{range}", r))));
+      [].concat(style.sprite || []).forEach((sp) => { const u = typeof sp === "string" ? sp : sp.url; ["", "@2x"].forEach((s) => urls.push(`${u}${s}.json`, `${u}${s}.png`)); });
+      let done = 0, failed = 0;
+      const queue = [...urls];
+      const worker = async () => {
+        while (queue.length) {
+          const u = queue.shift();
+          try { const r = await fetch(u); if (!r.ok) failed++; } catch (e) { failed++; }
+          done++;
+          if (done % 5 === 0 || done === urls.length) btn.innerHTML = `${icon("download")}Saving map… ${Math.round(done / urls.length * 100)}%`;
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, worker));
+      store.set(K.offline, { at: Date.now(), count: urls.length - failed });
+      toast(failed ? `Map saved, but ${failed} pieces failed. Try again on a better connection.` : "Map saved. It will work without internet.");
+    } catch (e) {
+      toast("Couldn't save the map. Check your connection and try again.");
+    }
+    btn.disabled = false; btn.innerHTML = label;
+    if (S.tab === "plan") renderPlan();
+  }
+
+  // ── Ko-fi
+  function kofiBox() {
+    return `<aside class="kofi" aria-label="Support this app">
+      <svg class="kofi-cup" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8z" fill="currentColor"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2l-2.3-2.1a1.4 1.4 0 0 1 2-2l.3.3.3-.3a1.4 1.4 0 0 1 2 2L10 15.2z" fill="var(--kofi-heart)"/></svg>
+      <div class="kofi-text"><b>Enjoying the planner?</b><span>It's free to use. If it helped your trip, you can buy me a coffee.</span></div>
+      <a class="kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">Support on Ko-fi</a>
+    </aside>`;
+  }
+
+  // ═════════════ app bar, connectivity, boot ═════════════
+  $("#homeBtn").onclick = () => { if (watchId !== null) stopLocate(); renderHome(); };
+  $("#savedBtn").onclick = openSheet;
+  $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+  updateSavedCount();
+
+  const setOnline = () => { $("#offlineBar").hidden = navigator.onLine; };
+  window.addEventListener("online", setOnline); window.addEventListener("offline", setOnline); setOnline();
+
+  if (!ARTIFACT && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
+  window.__ltg = { S, buildPlan, renderHome, openResults };
+  renderHome();
 })();

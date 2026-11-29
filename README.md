@@ -1,16 +1,26 @@
 # London Trip Planner
 
 A personalised, thematic London guide for first-time visitors staying **4–6 days**.
-Answer 9 quick questions and get:
+Live at **https://london-tourist-guide.vercel.app**
 
-- **Itinerary**: one neighbourhood per day, stops ordered by the shortest walking route, with times, a lunch break, an evening plan (a West End show or a night walk) and the seasonal events happening that day.
-- **Explore**: 90 curated places (landmarks, museums, parks, viewpoints, architecture, shopping, vintage, food markets, theatres), sorted by how well each matches your answers.
+Answer 9 quick questions in a step-by-step wizard and get:
+
+- **Day by day**: one neighbourhood per day, stops ordered by the shortest walking route, with times, lunch, an evening plan (a West End show or a night walk), seasonal events on that date, and walking directions for each stop.
+- **Explore**: 90 hand-picked places (landmarks, museums, parks, viewpoints, architecture, shopping, vintage, food markets, theatres), sorted by how well each matches your answers.
 - **Walks**: 9 classic walking routes drawn on the map.
-- **Events**: seasonal events during your dates (Christmas markets, Trooping the Colour, the Proms, Notting Hill Carnival…).
+- **Events**: seasonal events during your dates.
+
+### Features
+
+- **Saved trips**: save any plan in the browser, start a new plan with different choices, and switch between them. Plans are stored in `localStorage` on the device.
+- **Detailed map**: [OpenFreeMap](https://openfreemap.org) vector maps with roads, parks, the Thames and stations. The layers button switches between *detailed* and *simple*, and dark mode gets a dark map.
+- **Your location on demand**: the target button shows and follows your position, with the distance to the nearest stop of the selected day.
+- **Works offline**: a service worker caches the app. **Save map offline** downloads the map around your plan, and every map area you view is cached too.
+- **Installable** (PWA) and phone-first: on phones the plan and the map are two full-screen views with a Plan/Map switch.
 
 ## Run it
 
-No build step. Open `index.html` in a browser, or serve the folder:
+No build step, but use a local server (the service worker needs `http://`):
 
 ```bash
 python3 -m http.server 8000   # then visit http://localhost:8000
@@ -20,11 +30,15 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 | File | What it is |
 |---|---|
-| `PROMPT.md` | **The generic, reusable prompt** for generating this kind of app for any city |
-| `index.html` | Page shell (Leaflet + OpenStreetMap tiles) |
-| `js/data.js` | Curated places, area clusters, walking routes, events |
-| `js/app.js` | Questionnaire, scoring, itinerary engine, map & UI |
-| `css/styles.css` | Styles (light/dark, mobile, print) |
+| `PROMPT.md` | The generic, reusable prompt for generating this kind of app for any city |
+| `index.html` | Page shell |
+| `js/data.js` | Curated places, neighbourhoods, walking routes, events |
+| `js/engine.js` | Scoring and itinerary planner (no DOM) |
+| `js/app.js` | Wizard, saved trips, results, map, location, offline download |
+| `js/basemap.js` | Simplified base map (the Thames and parks) for the shareable single-file build |
+| `css/styles.css` | Styles (light/dark, phone layout, print) |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and install |
+| `vendor/` | Leaflet 1.9.4, MapLibre GL 5.6.0 and maplibre-gl-leaflet 0.1.2, served locally so they work offline (licences included) |
 
 ## How the itinerary is built
 
@@ -32,15 +46,14 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 2. Each neighbourhood is scored by its 5 best places. The planner tries every way of assigning neighbourhoods to your dates, skipping places closed on that weekday. It favours plans that cover all your themes and that hit special days, such as Portobello on Saturday or Columbia Road on Sunday.
 3. Each day is filled up to your pace's hour budget, topped up from neighbouring areas, and ordered by shortest route.
 
-> Opening hours, prices and event dates change every year. Check official sites and pre-book timed tickets for big attractions.
+## Shareable single-file version
 
-## Shareable version
-
-A published version is at https://claude.ai/artifact/CZuWXKCAtpmNXRaHj3x4aQ.
-It is built into one self-contained file with:
+https://claude.ai/artifact/CZuWXKCAtpmNXRaHj3x4aQ is built with:
 
 ```bash
 python3 tools/build-artifact.py > dist/london-trip-planner.html
 ```
 
-The artifact viewer blocks external map tiles, so that build uses the built-in base map in `js/basemap.js` (the Thames, the parks and the neighbourhood names) instead of OpenStreetMap tiles.
+The artifact viewer blocks external map tiles, location and service workers, so that build uses the simplified base map and links to the full site.
+
+> Opening hours, prices and event dates change every year. Check official sites and pre-book timed tickets for big attractions.
