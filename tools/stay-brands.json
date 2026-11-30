@@ -1,0 +1,562 @@
+{
+  "_about": "Approved good-value accommodation brands for London. Matched against OpenStreetMap 'brand' (and 'name' where noted), case-insensitive regular expressions, first match wins. price = typical room price per night in GBP (varies a lot by date). Luxury brands and brands with inconsistent quality are deliberately left out.",
+  "brands": [
+    {
+      "key": "hub",
+      "label": "hub by Premier Inn",
+      "brand": "premier inn|^hub",
+      "name": "\\bhub\\b",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        70,
+        150
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Compact, smartly designed rooms with app check-in, usually right in the centre."
+    },
+    {
+      "key": "premier-inn",
+      "label": "Premier Inn",
+      "brand": "^premier inn$",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        75,
+        160
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "The UK's most reliable chain: comfy beds, blackout curtains and family rooms."
+    },
+    {
+      "key": "travelodge",
+      "label": "Travelodge",
+      "brand": "^travelodge",
+      "type": "hotel",
+      "tier": "Budget",
+      "price": [
+        55,
+        130
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "No-frills but clean and consistent, often the cheapest decent room in the area."
+    },
+    {
+      "key": "ibis-budget",
+      "label": "ibis budget",
+      "brand": "^ibis budget",
+      "type": "hotel",
+      "tier": "Budget",
+      "price": [
+        60,
+        110
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Simple, modern budget rooms from the Accor group."
+    },
+    {
+      "key": "ibis-styles",
+      "label": "ibis Styles",
+      "brand": "^ibis styles",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        85,
+        160
+      ],
+      "breakfast": "included",
+      "kitchen": false,
+      "family": true,
+      "desc": "Bright, individually designed hotels with breakfast included in the rate."
+    },
+    {
+      "key": "ibis",
+      "label": "ibis",
+      "brand": "^ibis$",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        80,
+        150
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Dependable mid-range rooms with a 24-hour bar and snacks."
+    },
+    {
+      "key": "hie",
+      "label": "Holiday Inn Express",
+      "brand": "^holiday inn express",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        90,
+        170
+      ],
+      "breakfast": "included",
+      "kitchen": false,
+      "family": true,
+      "desc": "Breakfast included, consistent rooms, good for families."
+    },
+    {
+      "key": "holiday-inn",
+      "label": "Holiday Inn",
+      "brand": "^holiday inn$",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        110,
+        190
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "Full-service mid-range hotels with restaurants and family rooms."
+    },
+    {
+      "key": "hampton",
+      "label": "Hampton by Hilton",
+      "brand": "^hampton( by hilton)?$",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        100,
+        170
+      ],
+      "breakfast": "included",
+      "kitchen": false,
+      "family": true,
+      "desc": "Hilton's value brand: hot breakfast included and reliably good rooms.",
+      "name": "by hilton"
+    },
+    {
+      "key": "spark",
+      "label": "Spark by Hilton",
+      "brand": "^spark by hilton",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        85,
+        150
+      ],
+      "breakfast": "included",
+      "kitchen": false,
+      "family": false,
+      "desc": "Simple, comfortable Hilton rooms with a light breakfast included."
+    },
+    {
+      "key": "hgi",
+      "label": "Hilton Garden Inn",
+      "brand": "^hilton garden inn",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        120,
+        200
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "Bright, modern mid-range hotels with a restaurant and gym."
+    },
+    {
+      "key": "four-points-flex",
+      "label": "Four Points Flex",
+      "brand": "^four points flex",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        90,
+        150
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Marriott's pared-back value brand with compact, quiet rooms."
+    },
+    {
+      "key": "novotel",
+      "label": "Novotel",
+      "brand": "^novotel",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        120,
+        200
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "Spacious family-friendly rooms; kids often stay and eat free."
+    },
+    {
+      "key": "mercure",
+      "label": "Mercure",
+      "brand": "^mercure",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        110,
+        190
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Characterful mid-range hotels, often in older buildings."
+    },
+    {
+      "key": "moxy",
+      "label": "Moxy",
+      "brand": "^moxy",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        100,
+        180
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Playful, social hotels with compact rooms and a lively bar."
+    },
+    {
+      "key": "citizenm",
+      "label": "citizenM",
+      "brand": "^citizenm",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Small, very well-designed rooms with huge beds and great locations."
+    },
+    {
+      "key": "yotel",
+      "label": "YOTEL",
+      "brand": "^yotel",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        110,
+        190
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Smart, cabin-style rooms with clever space-saving design."
+    },
+    {
+      "key": "hyatt-place",
+      "label": "Hyatt Place",
+      "brand": "^hyatt place",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        120,
+        200
+      ],
+      "breakfast": "included",
+      "kitchen": false,
+      "family": true,
+      "desc": "Roomy mid-range rooms with breakfast included."
+    },
+    {
+      "key": "courtyard",
+      "label": "Courtyard by Marriott",
+      "brand": "^courtyard",
+      "type": "hotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "Comfortable business-style hotels with good beds."
+    },
+    {
+      "key": "leonardo",
+      "label": "Leonardo Hotels",
+      "brand": "^leonardo hotels?$",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        100,
+        180
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": true,
+      "desc": "Modern mid-range hotels, frequently with good deals."
+    },
+    {
+      "key": "point-a",
+      "label": "Point A",
+      "brand": "^point a",
+      "type": "hotel",
+      "tier": "Budget",
+      "price": [
+        70,
+        130
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Small, clean rooms with great beds and power showers."
+    },
+    {
+      "key": "z-hotels",
+      "label": "The Z Hotel",
+      "brand": "^(the )?z hotels?",
+      "type": "hotel",
+      "tier": "Budget",
+      "price": [
+        80,
+        150
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Compact rooms in central spots, with free evening cheese and wine."
+    },
+    {
+      "key": "motel-one",
+      "label": "Motel One",
+      "brand": "^motel one",
+      "type": "hotel",
+      "tier": "Value",
+      "price": [
+        100,
+        170
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Stylish design-led budget hotels in very central locations."
+    },
+    {
+      "key": "staycity",
+      "label": "Staycity / Wilde",
+      "brand": "^(staycity|wilde)",
+      "type": "aparthotel",
+      "tier": "Value",
+      "price": [
+        110,
+        200
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": true,
+      "desc": "Apartments with kitchens and hotel-style service."
+    },
+    {
+      "key": "adagio",
+      "label": "Adagio",
+      "brand": "^adagio",
+      "type": "aparthotel",
+      "tier": "Value",
+      "price": [
+        110,
+        190
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": true,
+      "desc": "Accor's aparthotels: studios and flats with kitchenettes."
+    },
+    {
+      "key": "staybridge",
+      "label": "Staybridge Suites",
+      "brand": "^staybridge",
+      "type": "aparthotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "included",
+      "kitchen": true,
+      "family": true,
+      "desc": "Suites with full kitchens and breakfast included."
+    },
+    {
+      "key": "residence-inn",
+      "label": "Residence Inn",
+      "brand": "^residence inn",
+      "type": "aparthotel",
+      "tier": "Upper value",
+      "price": [
+        140,
+        220
+      ],
+      "breakfast": "included",
+      "kitchen": true,
+      "family": true,
+      "desc": "Roomy studios and suites with kitchens and breakfast included."
+    },
+    {
+      "key": "hyatt-house",
+      "label": "Hyatt House",
+      "brand": "^hyatt house",
+      "type": "aparthotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "included",
+      "kitchen": true,
+      "family": true,
+      "desc": "Apartment-style rooms with kitchens and breakfast included."
+    },
+    {
+      "key": "citadines",
+      "label": "Citadines",
+      "brand": "^citadines",
+      "type": "aparthotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": true,
+      "desc": "Serviced apartments with kitchens in central locations."
+    },
+    {
+      "key": "locke",
+      "label": "Locke",
+      "brand": "^locke",
+      "type": "aparthotel",
+      "tier": "Upper value",
+      "price": [
+        130,
+        220
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": false,
+      "desc": "Design-led aparthotels with kitchens and a café-bar."
+    },
+    {
+      "key": "numa",
+      "label": "Numa",
+      "brand": "^numa",
+      "type": "aparthotel",
+      "tier": "Value",
+      "price": [
+        110,
+        190
+      ],
+      "breakfast": "none",
+      "kitchen": true,
+      "family": true,
+      "desc": "App-run apartments and rooms with digital check-in."
+    },
+    {
+      "key": "yha",
+      "label": "YHA",
+      "brand": "^(yha|youth hostels? association)",
+      "type": "hostel",
+      "tier": "Budget",
+      "price": [
+        60,
+        120
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": true,
+      "desc": "The national youth hostel charity: private and family rooms, guest kitchens."
+    },
+    {
+      "key": "clink",
+      "label": "Clink Hostels",
+      "brand": "^clink",
+      "type": "hostel",
+      "tier": "Budget",
+      "price": [
+        60,
+        120
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": false,
+      "desc": "Characterful hostels with private rooms as well as dorms."
+    },
+    {
+      "key": "generator",
+      "label": "Generator",
+      "brand": "^generator",
+      "type": "hostel",
+      "tier": "Budget",
+      "price": [
+        70,
+        130
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Design hostels with private rooms and a busy bar."
+    },
+    {
+      "key": "wombats",
+      "label": "wombat's",
+      "brand": "^wombat",
+      "type": "hostel",
+      "tier": "Budget",
+      "price": [
+        60,
+        120
+      ],
+      "breakfast": "available",
+      "kitchen": true,
+      "family": false,
+      "desc": "Clean, well-run hostels with private rooms and kitchens."
+    },
+    {
+      "key": "youngs",
+      "label": "Young's pub with rooms",
+      "brand": "^young'?s",
+      "type": "inn",
+      "tier": "Upper value",
+      "price": [
+        110,
+        200
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Boutique rooms above a classic London pub, with breakfast downstairs."
+    },
+    {
+      "key": "fullers",
+      "label": "Fuller's pub with rooms",
+      "brand": "^fuller'?s",
+      "type": "inn",
+      "tier": "Upper value",
+      "price": [
+        110,
+        200
+      ],
+      "breakfast": "available",
+      "kitchen": false,
+      "family": false,
+      "desc": "Comfortable rooms above a traditional London pub."
+    }
+  ]
+}

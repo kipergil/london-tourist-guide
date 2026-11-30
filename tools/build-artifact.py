@@ -41,4 +41,11 @@ print(f"""<title>London Trip Planner</title>
 </script>
 <script>
 {read("js/app.js")}
+</script>
+<script>window.LTG_STAYS_DATA = {read("data/stays.json").strip()};</script>
+<script>
+{read("js/stays-data.js")}
+</script>
+<script>
+{read("js/stays.js")}
 </script>""")

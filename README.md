@@ -13,6 +13,15 @@ Answer 9 quick questions in a step-by-step wizard and get:
 
 New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app under the **?** button.
 
+### Places to stay (separate module)
+
+A second wizard (**Stays** in the top bar) finds good-value accommodation in **zones 1–6**:
+
+- Asks about dates, guests, type of place (hotel, aparthotel, hostel private room, pub with rooms, Airbnb), budget per night (up to £100 / £150 / £200), area (zone 1, zones 1–2, zones 2–3, zones 1–6), a nearby airport or station, and must-haves (breakfast, kitchen, family rooms, step-free, close to a station).
+- Shows a ranked shortlist (10 at a time, at most 3 of one brand) with zone, nearest station and walk time, typical price range, features, and links to check live prices and the official site. Results are on their own map.
+- **Airbnb**: Airbnb has no public listings API, so the app suggests proven neighbourhoods and opens Airbnb with the dates, guests and price cap already set.
+- **The pool** (`data/stays.json`) holds only approved good-value brands from `tools/stay-brands.json`, with no luxury hotels and no unreliable budget chains. It's rebuilt from OpenStreetMap and TfL open data by `tools/update-stays.mjs`, which runs **monthly** in GitHub Actions (`.github/workflows/update-stays.yml`, 1st of each month, or "Run workflow" by hand). The commit to `main` makes Vercel redeploy.
+
 ### Features
 
 - **Saved trips**: save any plan in the browser, start a new plan with different choices, and switch between them. Plans are stored in `localStorage` on the device.
@@ -40,6 +49,9 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `js/data.js` | Curated places, neighbourhoods, walking routes, events |
 | `js/engine.js` | Scoring and itinerary planner (no DOM), for stays of 1–30 days |
 | `js/app.js` | Wizard, saved trips, results, map, location, offline download |
+| `js/stays.js`, `js/stays-data.js` | Places-to-stay module and its curated Airbnb neighbourhoods and travel hubs |
+| `data/stays.json` | Accommodation pool, refreshed monthly by `tools/update-stays.mjs` |
+| `tools/stay-brands.json` | Approved brands with tier, typical price range and features |
 | `js/basemap.js` | Simplified base map (the Thames and parks) for the shareable single-file build |
 | `css/styles.css` | Styles (light/dark, phone layout, print) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and install |

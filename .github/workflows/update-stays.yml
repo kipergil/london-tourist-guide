@@ -1,0 +1,37 @@
+name: Refresh accommodation pool
+
+# Rebuilds data/stays.json from OpenStreetMap and TfL open data once a month.
+# The commit to main triggers a new Vercel production deployment automatically.
+on:
+  schedule:
+    - cron: "23 4 1 * *"   # 04:23 UTC on the 1st of every month
+  workflow_dispatch: {}     # "Run workflow" button for a manual refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stays
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild the pool
+        run: node tools/update-stays.mjs
+        env:
+          TFL_APP_KEY: ${{ secrets.TFL_APP_KEY }}
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet -- data/stays.json; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/stays.json
+          git commit -m "Refresh accommodation pool ($(date -u +%Y-%m))"
+          git push

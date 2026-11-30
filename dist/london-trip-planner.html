@@ -882,6 +882,35 @@ body.loading { overflow: hidden; }
 .l-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 70%, #f0a04b)); }
 .l-meta { width: 100%; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* places to stay */
+.stays-promo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px 24px; }
+.sp-ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in oklab, #0f766e 14%, var(--surface)); color: #0f766e; flex-shrink: 0; }
+.sp-ic .ic { width: 24px; height: 24px; }
+.sp-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-text h2 { font-size: 20px; }
+.module-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; margin-right: 6px; border-radius: 999px; background: color-mix(in oklab, #0f766e 14%, var(--surface)); color: #0f766e; font-weight: 700; }
+.module-tag .ic { width: 14px; height: 14px; }
+.dates-pick { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+.stepper.small { gap: 12px; justify-content: flex-start; }
+.stepper.small .step-btn { width: 44px; height: 44px; font-size: 22px; }
+.stepper.small output { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--ink); }
+.stepper.small output b { font-family: var(--display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stepper.small output span { font-size: 12px; color: var(--muted); font-weight: 600; }
+#coHint { margin-top: 12px; }
+.notice { padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); color: var(--muted); font-size: 14px; }
+.sort-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.select { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; min-height: 36px; }
+.stay-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.stay { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.stay-head { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.stay-head h3 { font-family: var(--font); font-size: 16px; letter-spacing: 0; line-height: 1.3; }
+.stay-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; }
+.stay-price { font-size: 15px; }
+.tier { font-weight: 600; color: var(--ink); }
+.tips-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--muted); }
+.tips-list b { color: var(--ink); }
+.stays-map { position: absolute; inset: 0; background: var(--land); }
+
 /* ───── results ───── */
 .results { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; height: calc(100dvh - var(--appbar) - env(safe-area-inset-top, 0px)); }
 .pane { overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 32px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -1062,6 +1091,7 @@ button.pitem:hover { background: var(--surface); }
   .chip-grid { grid-template-columns: 1fr 1fr; }
   .pick { padding: 12px; font-size: 14px; }
   .hide-xs { display: none; }
+  .dates-pick { grid-template-columns: 1fr; }
   .appbar-actions { gap: 2px; }
   #daysOut b { font-size: 48px; }
   .guide-steps li { grid-template-columns: 36px 1fr; gap: 12px; }
@@ -1155,6 +1185,7 @@ button.pitem:hover { background: var(--surface); }
     </a>
     <div class="appbar-actions">
       <button class="icon-btn" id="helpBtn" aria-label="How to use" title="How to use"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+      <button class="btn ghost" id="staysBtn" aria-label="Places to stay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg><span class="hide-xs">Stays</span></button>
       <button class="btn ghost" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="hide-xs">Saved</span><span class="count" id="savedCount" hidden>0</span></button>
       <button class="btn primary" id="newBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="hide-xs"> plan</span></span></button>
     </div>
@@ -1175,10 +1206,19 @@ button.pitem:hover { background: var(--surface); }
         </div>
       </div>
     </section>
+    <section id="staysView" class="results stays-view" hidden>
+      <div id="staysPane" class="pane"></div>
+      <div class="mapwrap"><div id="staysMap" class="stays-map" aria-label="Map of places to stay"></div></div>
+    </section>
   </main>
 
   <nav class="mobile-switch" id="mobileSwitch" hidden aria-label="Switch view">
     <button data-view="list" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Plan</button>
+    <button data-view="map" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
+  </nav>
+
+  <nav class="mobile-switch" id="staysSwitch" hidden aria-label="Switch view">
+    <button data-view="list" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>List</button>
     <button data-view="map" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
   </nav>
 
@@ -2016,6 +2056,7 @@ const Engine = (() => {
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+    bed: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -2079,9 +2120,11 @@ const Engine = (() => {
     if (screen !== "results") clearPrint();
     if (screen === "guide") S.lastScreen = S.screen;
     S.screen = screen;
-    flow.hidden = screen === "results";
+    flow.hidden = screen === "results" || screen === "stays";
     results.hidden = screen !== "results";
     $("#mobileSwitch").hidden = screen !== "results";
+    $("#staysView").hidden = screen !== "stays";
+    $("#staysSwitch").hidden = screen !== "stays";
     document.body.dataset.screen = screen;
     window.scrollTo(0, 0);
   }
@@ -2117,6 +2160,11 @@ const Engine = (() => {
             <li><b>${DAY_TRIPS.length}</b> day trips</li>
           </ul>
         </section>
+        <section class="card stays-promo">
+          <div class="sp-ic">${icon("bed")}</div>
+          <div class="sp-text"><h2>Find a place to stay</h2><p class="muted">Good-value hotels, aparthotels and Airbnb neighbourhoods in zones 1–6, matched to your budget and dates.</p></div>
+          <button class="btn" id="staysStart">Find a stay${icon("next")}</button>
+        </section>
         ${list.length ? `
         <section class="saved">
           <h2>Saved trips <span class="count">${list.length}</span></h2>
@@ -2127,6 +2175,7 @@ const Engine = (() => {
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
     $("#guideLink").onclick = renderGuide;
+    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.start();
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -2178,13 +2227,14 @@ const Engine = (() => {
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
       ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
+      ["bed", "Find a place to stay", `Tap <b>Stays</b> in the top bar (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
     flow.innerHTML = `
       <div class="flow-inner">
         <section class="card guide">
           <p class="eyebrow">How to use</p>
-          <h1>Your London plan in seven steps</h1>
+          <h1>Your London plan in eight steps</h1>
           <ol class="guide-steps">${steps.map(([ic, t, b], i) => `
             <li><span class="g-ic">${icon(ic)}</span><div><h2><span class="g-num">${i + 1}.</span> ${t}</h2><p>${b}</p></div></li>`).join("")}
           </ol>
@@ -2347,7 +2397,11 @@ const Engine = (() => {
   ];
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  function showLoader(nDays) {
+  function showLoader(arg) {
+    const o = typeof arg === "number"
+      ? { count: arg, unit: "day", verb: "Planned", title: "Building your London plan", lines: LOADING_LINES, done: "Your plan is ready" }
+      : arg;
+    const nDays = o.count;
     const total = 2350 + Math.random() * 2000;                  // + 0.65 s finish = 3–5 seconds on screen
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // uneven progress: random pauses and bursts, ending exactly at 100%
@@ -2375,7 +2429,7 @@ const Engine = (() => {
     el.innerHTML = `
       <div class="loader-card">
         <div class="medallion"><svg class="l-icon" viewBox="0 0 64 64" aria-hidden="true"></svg></div>
-        <h2>Building your London plan</h2>
+        <h2>${esc(o.title)}</h2>
         <p class="l-line"><span></span></p>
         <div class="l-bar" aria-hidden="true"><i></i></div>
         <p class="l-meta"><span class="l-days"></span><span class="l-pct">0%</span></p>
@@ -2391,7 +2445,7 @@ const Engine = (() => {
       svg.innerHTML = art; svg.setAttribute("aria-label", name);
       if (!reduce) { svg.classList.remove("pop"); void svg.offsetWidth; svg.classList.add("pop"); }
     };
-    let lines = shuffle(LOADING_LINES), li = 0;
+    let lines = shuffle(o.lines), li = 0;
     const nextLine = () => {
       line.textContent = lines[li++ % lines.length] + "…";
       if (!reduce) { line.classList.remove("in"); void line.offsetWidth; line.classList.add("in"); }
@@ -2409,10 +2463,10 @@ const Engine = (() => {
       const p = progressAt(f);
       bar.style.width = p.toFixed(1) + "%";
       pct.textContent = Math.floor(p) + "%";
-      daysEl.textContent = `Planned ${Math.min(nDays, Math.floor((p / 100) * nDays + 0.0001))} of ${plural(nDays, "day")}`;
+      daysEl.textContent = `${o.verb} ${Math.min(nDays, Math.floor((p / 100) * nDays + 0.0001))} of ${plural(nDays, o.unit)}`;
       if (f < 1) { requestAnimationFrame(tick); return; }
       clearTimeout(iconTimer); clearTimeout(lineTimer);
-      line.textContent = "Your plan is ready";
+      line.textContent = o.done;
       setTimeout(() => {
         el.classList.add("out");
         setTimeout(() => { el.remove(); document.body.classList.remove("loading"); if (map) map.invalidateSize(); }, reduce ? 0 : 350);
@@ -2904,27 +2958,31 @@ const Engine = (() => {
 
   function setBase() {
     if (base) { map.removeLayer(base); base = null; }
-    if (ARTIFACT) { drawSchematic(); return; }
+    base = addBaseLayer(map);
+  }
+  // street map for any Leaflet map (the simplified drawing inside the claude.ai viewer)
+  function addBaseLayer(m) {
+    if (ARTIFACT) { drawSchematic(m); return null; }
     if (hasGL && L.maplibreGL) {
-      base = L.maplibreGL({ style: styleUrl(), attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+      const layer = L.maplibreGL({ style: styleUrl(), attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
       // keep rail and Tube stations, drop the dense bus-stop icons
-      const gl = base.getMaplibreMap();
+      const gl = layer.getMaplibreMap();
       gl.on("load", () => { if (gl.getLayer("poi_transit")) gl.setFilter("poi_transit", ["match", ["get", "class"], ["rail"], true, false]); });
-    } else {
-      base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      return layer;
     }
+    return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
   }
 
   // schematic base (artifact viewer blocks external map tiles)
-  let schematicDrawn = false;
-  function drawSchematic() {
-    if (schematicDrawn || typeof BASEMAP === "undefined") return;
-    schematicDrawn = true;
-    map.getContainer().classList.add("schematic");
-    Object.entries(BASEMAP.parks).forEach(([name, ring]) => L.polygon(ring, { className: "bm-park", weight: 0 }).bindTooltip(name, { sticky: true }).addTo(map));
-    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
-    const w = () => { const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** map.getZoom(); river.setStyle({ weight: Math.max(3, 220 / mpp) }); map.getContainer().classList.toggle("z-low", map.getZoom() < 13); };
-    map.on("zoomend", w); w();
+  function drawSchematic(m = map) {
+    if (m._ltgSchematic || typeof BASEMAP === "undefined") return;
+    m._ltgSchematic = true;
+    m.getContainer().classList.add("schematic");
+    Object.entries(BASEMAP.parks).forEach(([name, ring]) => L.polygon(ring, { className: "bm-park", weight: 0 }).bindTooltip(name, { sticky: true }).addTo(m));
+    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(m);
+    const w = () => { const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** m.getZoom(); river.setStyle({ weight: Math.max(3, 220 / mpp) }); m.getContainer().classList.toggle("z-low", m.getZoom() < 13); };
+    m.on("zoomend", w); w();
+    if (m !== map) { m.attributionControl.addAttribution("Simplified map · use Directions for street detail"); return; }
     Object.entries(CLUSTERS).forEach(([k, c]) => {
       const ps = PLACES.filter((p) => p.area === k);
       const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
@@ -3111,6 +3169,7 @@ const Engine = (() => {
     if (ARTIFACT || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { if (ARTIFACT) { e.preventDefault(); if (watchId !== null) stopLocate(); renderHome(); } return; }
   };
   $("#savedBtn").onclick = openSheet;
+  $("#staysBtn").onclick = () => { if (watchId !== null) stopLocate(); window.LTGStays && window.LTGStays.start(); };
   $("#helpBtn").onclick = renderGuide;
   $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
   updateSavedCount();
@@ -3123,6 +3182,9 @@ const Engine = (() => {
   }
 
   window.__ltg = { S, buildPlan, renderHome, openResults };
+  // shared helpers for the separate Stays module (js/stays.js)
+  window.LTG = { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer, renderHome,
+    stopLocate: () => { if (watchId !== null) stopLocate(); }, screen: () => S.screen };
   const shared = ARTIFACT ? null : readSharedLink();
   if (shared) {
     S.answers = shared.answers; S.tripId = null; S.sharedName = shared.name;
@@ -3130,6 +3192,465 @@ const Engine = (() => {
     openResults(true);
     toast("A friend shared this plan with you. Save it to keep it.");
   } else renderHome();
+})();
+
+</script>
+<script>window.LTG_STAYS_DATA = {"updated":"2026-11-30","attribution":"Accommodation © OpenStreetMap contributors (ODbL). Stations and zones: Powered by TfL Open Data.","brands":{"hub":{"key":"hub","label":"hub by Premier Inn","type":"hotel","tier":"Value","price":[70,150],"breakfast":"available","kitchen":false,"family":false,"desc":"Compact, smartly designed rooms with app check-in, usually right in the centre."},"premier-inn":{"key":"premier-inn","label":"Premier Inn","type":"hotel","tier":"Value","price":[75,160],"breakfast":"available","kitchen":false,"family":true,"desc":"The UK's most reliable chain: comfy beds, blackout curtains and family rooms."},"travelodge":{"key":"travelodge","label":"Travelodge","type":"hotel","tier":"Budget","price":[55,130],"breakfast":"available","kitchen":false,"family":true,"desc":"No-frills but clean and consistent, often the cheapest decent room in the area."},"ibis-budget":{"key":"ibis-budget","label":"ibis budget","type":"hotel","tier":"Budget","price":[60,110],"breakfast":"available","kitchen":false,"family":false,"desc":"Simple, modern budget rooms from the Accor group."},"ibis-styles":{"key":"ibis-styles","label":"ibis Styles","type":"hotel","tier":"Value","price":[85,160],"breakfast":"included","kitchen":false,"family":true,"desc":"Bright, individually designed hotels with breakfast included in the rate."},"ibis":{"key":"ibis","label":"ibis","type":"hotel","tier":"Value","price":[80,150],"breakfast":"available","kitchen":false,"family":false,"desc":"Dependable mid-range rooms with a 24-hour bar and snacks."},"hie":{"key":"hie","label":"Holiday Inn Express","type":"hotel","tier":"Value","price":[90,170],"breakfast":"included","kitchen":false,"family":true,"desc":"Breakfast included, consistent rooms, good for families."},"holiday-inn":{"key":"holiday-inn","label":"Holiday Inn","type":"hotel","tier":"Upper value","price":[110,190],"breakfast":"available","kitchen":false,"family":true,"desc":"Full-service mid-range hotels with restaurants and family rooms."},"hampton":{"key":"hampton","label":"Hampton by Hilton","type":"hotel","tier":"Value","price":[100,170],"breakfast":"included","kitchen":false,"family":true,"desc":"Hilton's value brand: hot breakfast included and reliably good rooms."},"spark":{"key":"spark","label":"Spark by Hilton","type":"hotel","tier":"Value","price":[85,150],"breakfast":"included","kitchen":false,"family":false,"desc":"Simple, comfortable Hilton rooms with a light breakfast included."},"hgi":{"key":"hgi","label":"Hilton Garden Inn","type":"hotel","tier":"Upper value","price":[120,200],"breakfast":"available","kitchen":false,"family":true,"desc":"Bright, modern mid-range hotels with a restaurant and gym."},"four-points-flex":{"key":"four-points-flex","label":"Four Points Flex","type":"hotel","tier":"Value","price":[90,150],"breakfast":"available","kitchen":false,"family":false,"desc":"Marriott's pared-back value brand with compact, quiet rooms."},"novotel":{"key":"novotel","label":"Novotel","type":"hotel","tier":"Upper value","price":[120,200],"breakfast":"available","kitchen":false,"family":true,"desc":"Spacious family-friendly rooms; kids often stay and eat free."},"mercure":{"key":"mercure","label":"Mercure","type":"hotel","tier":"Upper value","price":[110,190],"breakfast":"available","kitchen":false,"family":false,"desc":"Characterful mid-range hotels, often in older buildings."},"moxy":{"key":"moxy","label":"Moxy","type":"hotel","tier":"Value","price":[100,180],"breakfast":"available","kitchen":false,"family":false,"desc":"Playful, social hotels with compact rooms and a lively bar."},"citizenm":{"key":"citizenm","label":"citizenM","type":"hotel","tier":"Upper value","price":[130,220],"breakfast":"available","kitchen":false,"family":false,"desc":"Small, very well-designed rooms with huge beds and great locations."},"yotel":{"key":"yotel","label":"YOTEL","type":"hotel","tier":"Value","price":[110,190],"breakfast":"available","kitchen":false,"family":false,"desc":"Smart, cabin-style rooms with clever space-saving design."},"hyatt-place":{"key":"hyatt-place","label":"Hyatt Place","type":"hotel","tier":"Upper value","price":[120,200],"breakfast":"included","kitchen":false,"family":true,"desc":"Roomy mid-range rooms with breakfast included."},"courtyard":{"key":"courtyard","label":"Courtyard by Marriott","type":"hotel","tier":"Upper value","price":[130,220],"breakfast":"available","kitchen":false,"family":true,"desc":"Comfortable business-style hotels with good beds."},"leonardo":{"key":"leonardo","label":"Leonardo Hotels","type":"hotel","tier":"Value","price":[100,180],"breakfast":"available","kitchen":false,"family":true,"desc":"Modern mid-range hotels, frequently with good deals."},"point-a":{"key":"point-a","label":"Point A","type":"hotel","tier":"Budget","price":[70,130],"breakfast":"available","kitchen":false,"family":false,"desc":"Small, clean rooms with great beds and power showers."},"z-hotels":{"key":"z-hotels","label":"The Z Hotel","type":"hotel","tier":"Budget","price":[80,150],"breakfast":"available","kitchen":false,"family":false,"desc":"Compact rooms in central spots, with free evening cheese and wine."},"motel-one":{"key":"motel-one","label":"Motel One","type":"hotel","tier":"Value","price":[100,170],"breakfast":"available","kitchen":false,"family":false,"desc":"Stylish design-led budget hotels in very central locations."},"staycity":{"key":"staycity","label":"Staycity / Wilde","type":"aparthotel","tier":"Value","price":[110,200],"breakfast":"available","kitchen":true,"family":true,"desc":"Apartments with kitchens and hotel-style service."},"adagio":{"key":"adagio","label":"Adagio","type":"aparthotel","tier":"Value","price":[110,190],"breakfast":"available","kitchen":true,"family":true,"desc":"Accor's aparthotels: studios and flats with kitchenettes."},"staybridge":{"key":"staybridge","label":"Staybridge Suites","type":"aparthotel","tier":"Upper value","price":[130,220],"breakfast":"included","kitchen":true,"family":true,"desc":"Suites with full kitchens and breakfast included."},"residence-inn":{"key":"residence-inn","label":"Residence Inn","type":"aparthotel","tier":"Upper value","price":[140,220],"breakfast":"included","kitchen":true,"family":true,"desc":"Roomy studios and suites with kitchens and breakfast included."},"hyatt-house":{"key":"hyatt-house","label":"Hyatt House","type":"aparthotel","tier":"Upper value","price":[130,220],"breakfast":"included","kitchen":true,"family":true,"desc":"Apartment-style rooms with kitchens and breakfast included."},"citadines":{"key":"citadines","label":"Citadines","type":"aparthotel","tier":"Upper value","price":[130,220],"breakfast":"available","kitchen":true,"family":true,"desc":"Serviced apartments with kitchens in central locations."},"locke":{"key":"locke","label":"Locke","type":"aparthotel","tier":"Upper value","price":[130,220],"breakfast":"available","kitchen":true,"family":false,"desc":"Design-led aparthotels with kitchens and a café-bar."},"numa":{"key":"numa","label":"Numa","type":"aparthotel","tier":"Value","price":[110,190],"breakfast":"none","kitchen":true,"family":true,"desc":"App-run apartments and rooms with digital check-in."},"yha":{"key":"yha","label":"YHA","type":"hostel","tier":"Budget","price":[60,120],"breakfast":"available","kitchen":true,"family":true,"desc":"The national youth hostel charity: private and family rooms, guest kitchens."},"clink":{"key":"clink","label":"Clink Hostels","type":"hostel","tier":"Budget","price":[60,120],"breakfast":"available","kitchen":true,"family":false,"desc":"Characterful hostels with private rooms as well as dorms."},"generator":{"key":"generator","label":"Generator","type":"hostel","tier":"Budget","price":[70,130],"breakfast":"available","kitchen":false,"family":false,"desc":"Design hostels with private rooms and a busy bar."},"wombats":{"key":"wombats","label":"wombat's","type":"hostel","tier":"Budget","price":[60,120],"breakfast":"available","kitchen":true,"family":false,"desc":"Clean, well-run hostels with private rooms and kitchens."},"youngs":{"key":"youngs","label":"Young's pub with rooms","type":"inn","tier":"Upper value","price":[110,200],"breakfast":"available","kitchen":false,"family":false,"desc":"Boutique rooms above a classic London pub, with breakfast downstairs."},"fullers":{"key":"fullers","label":"Fuller's pub with rooms","type":"inn","tier":"Upper value","price":[110,200],"breakfast":"available","kitchen":false,"family":false,"desc":"Comfortable rooms above a traditional London pub."}},"stays":[{"id":"w810136740","name":"Citadines South Kensington","brand":"citadines","lat":51.49795,"lng":-0.18345,"zone":1,"station":"Gloucester Road","walk":7,"web":"https://www.citadines.com/en/united-kingdom/london/citadines-south-kensington-london.html"},{"id":"w753788713","name":"citizenM hotel London Bankside","brand":"citizenm","lat":51.50496,"lng":-0.09826,"zone":1,"station":"Southwark","walk":8,"web":"https://www.citizenm.com/destinations/london/london-bankside-hotel","wheelchair":"yes"},{"id":"w498820078","name":"citizenM London Shoreditch","brand":"citizenm","lat":51.52414,"lng":-0.0787,"zone":1,"station":"Shoreditch High Street","walk":4,"web":"https://www.marriott.com/en-us/hotels/lonst-citizenm-london-shoreditch/overview/?scid=f2ae0541-1279-4f24-b197-a979c79310b0","wheelchair":"yes"},{"id":"w90350956","name":"citizenM Tower of London","brand":"citizenm","lat":51.51016,"lng":-0.07643,"zone":1,"station":"Tower Hill","walk":1,"web":"https://www.citizenm.com/hotels/europe/london/tower-of-london-hotel"},{"id":"n665074363","name":"Clink 261","brand":"clink","lat":51.52901,"lng":-0.12007,"zone":1,"station":"King's Cross St. Pancras","walk":5,"web":"https://www.clinkhostels.com/","wheelchair":"no"},{"id":"w826378971","name":"Ember Locke Hotel, Kensington","brand":"locke","lat":51.49498,"lng":-0.19451,"zone":1,"station":"Earl's Court","walk":5,"web":"https://www.lockeliving.com/en/london/ember-locke","stars":"4"},{"id":"n298347045","name":"Four Points Flex by Sheraton (Euston)","brand":"four-points-flex","lat":51.52639,"lng":-0.12954,"zone":1,"station":"Euston","walk":4,"web":"https://www.marriott.com/en-gb/hotels/loneu-four-points-flex-london-euston/overview/"},{"id":"w267305999","name":"Hampton by Hilton London City","brand":"hampton","lat":51.5167,"lng":-0.06984,"zone":1,"station":"Aldgate East","walk":4,"web":"https://www.hilton.com/en/hotels/lonarhx-hampton-london-city/","wheelchair":"yes","stars":"4"},{"id":"w184441457","name":"Hampton by Hilton London Old Street","brand":"hampton","lat":51.52884,"lng":-0.09044,"zone":1,"station":"Old Street","walk":6,"web":"https://www.hilton.com/en/hotels/lhroshx-hampton-london-old-street/","wheelchair":"yes","stars":"3"},{"id":"n2739053220","name":"Hampton by Hilton London Waterloo","brand":"hampton","lat":51.50087,"lng":-0.10802,"zone":1,"station":"Lambeth North","walk":6,"web":"https://www.hilton.com/en/hotels/lonwlhx-hampton-london-waterloo/","wheelchair":"yes","stars":"3"},{"id":"r2827858","name":"Holiday Inn (Great Portland Street)","brand":"holiday-inn","lat":51.52253,"lng":-0.14274,"zone":1,"station":"Great Portland Street","walk":3},{"id":"w242285419","name":"Holiday Inn Express (Nine Elms)","brand":"hie","lat":51.4808,"lng":-0.12428,"zone":1,"station":"Nine Elms","walk":5},{"id":"w157258523","name":"Holiday Inn Express (Old Street)","brand":"hie","lat":51.52676,"lng":-0.08288,"zone":1,"station":"Old Street","walk":6},{"id":"n5241042389","name":"Holiday Inn Express (Pimlico)","brand":"hie","lat":51.48971,"lng":-0.13721,"zone":1,"station":"Pimlico","walk":4},{"id":"n931993053","name":"Holiday Inn Express (Southwark)","brand":"hie","lat":51.5061,"lng":-0.10206,"zone":1,"station":"Southwark","walk":5,"web":"https://www.hiexpress.com/hotels/gb/en/london/lonsw/hoteldetail","wheelchair":"yes"},{"id":"w95425266","name":"Holiday Inn Kensington Forum","brand":"holiday-inn","lat":51.49429,"lng":-0.18515,"zone":1,"station":"Gloucester Road","walk":3,"web":"https://www.holidayinn.com/hotels/us/en/london/lonhi/hoteldetail","wheelchair":"yes","stars":"4"},{"id":"w33202299","name":"Holiday Inn London - Kensington High St.","brand":"holiday-inn","lat":51.49847,"lng":-0.19176,"zone":1,"station":"High Street Kensington","walk":5,"web":"https://www.ihg.com/holidayinn/hotels/gb/en/london/lonwl/hoteldetail","stars":"4"},{"id":"w134071471","name":"Holiday Inn London - Oxford Circus","brand":"holiday-inn","lat":51.51687,"lng":-0.14955,"zone":1,"station":"Bond Street","walk":5,"web":"https://www.ihg.com/holidayinn/hotels/gb/en/london/lonmr/hoteldetail","stars":"3,5"},{"id":"w4256244","name":"Holiday Inn, Bloomsbury","brand":"holiday-inn","lat":51.52385,"lng":-0.12498,"zone":1,"station":"Russell Square","walk":2,"wheelchair":"yes"},{"id":"w860122722","name":"hub","brand":"hub","lat":51.5204,"lng":-0.16515,"zone":1,"station":"Edgware Road","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-marylebone.html","wheelchair":"yes"},{"id":"w268482202","name":"hub by Premier Inn (Aldgate East)","brand":"hub","lat":51.51929,"lng":-0.0713,"zone":1,"station":"Aldgate East","walk":8,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-spitalfields-brick-lane.html"},{"id":"w160978350","name":"hub by Premier Inn (Leicester Square)","brand":"hub","lat":51.51002,"lng":-0.12735,"zone":1,"station":"Leicester Square","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-covent-garden.html","wheelchair":"designated"},{"id":"w995887018","name":"hub by Premier Inn (Shoreditch High Street)","brand":"hub","lat":51.52231,"lng":-0.07446,"zone":1,"station":"Shoreditch High Street","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-shoreditch.html"},{"id":"w367258976","name":"hub by Premier Inn (St. James's Park)","brand":"hub","lat":51.49902,"lng":-0.13259,"zone":1,"station":"St. James's Park","walk":1,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-westminster-st-jamess-park.html"},{"id":"w142681450","name":"hub by Premier Inn (Tower Bridge)","brand":"hub","lat":51.50941,"lng":-0.08103,"zone":1,"station":"Tower Hill","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-tower-bridge.html","wheelchair":"yes"},{"id":"n5093944322","name":"hub by Premier Inn Kings Cross","brand":"hub","lat":51.5337,"lng":-0.12183,"zone":1,"station":"King's Cross St. Pancras","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-kings-cross.html","wheelchair":"yes"},{"id":"n11881052237","name":"hub by Premier Inn London Clerkenwell hotel","brand":"hub","lat":51.52448,"lng":-0.10964,"zone":1,"station":"Farringdon","walk":9,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-clerkenwell.html","wheelchair":"yes"},{"id":"n11836803740","name":"Hub by Premier Inn London Goodge Street","brand":"hub","lat":51.52149,"lng":-0.13469,"zone":1,"station":"Goodge Street","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-goodge-street.html"},{"id":"n9598106772","name":"hub by Premier Inn London Soho hotel","brand":"hub","lat":51.51307,"lng":-0.1349,"zone":1,"station":"Piccadilly Circus","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-soho.html","wheelchair":"yes"},{"id":"n5143149300","name":"hub by Premier Inn London Westminster Abbey","brand":"hub","lat":51.49959,"lng":-0.13146,"zone":1,"station":"St. James's Park","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-westminster-abbey.html","wheelchair":"yes"},{"id":"w204344923","name":"Hyatt Place London City East","brand":"hyatt-place","lat":51.51696,"lng":-0.0685,"zone":1,"station":"Aldgate East","walk":6,"web":"https://www.hyatt.com/en-US/hotel/united-kingdom/hyatt-place-london-city-east/lhrzc","wheelchair":"yes","stars":"4"},{"id":"w736745434","name":"Hyatt Place London Paddington","brand":"hyatt-place","lat":51.51602,"lng":-0.17247,"zone":1,"station":"Paddington","walk":4,"web":"https://www.hyatt.com/hyatt-place/en-US/lhrzp-hyatt-place-london-paddington","wheelchair":"yes","stars":"4"},{"id":"w77739550","name":"Ibis Blackfriars","brand":"ibis","lat":51.50495,"lng":-0.10508,"zone":1,"station":"Southwark","walk":1,"wheelchair":"yes"},{"id":"w162033213","name":"Ibis London City","brand":"ibis","lat":51.5156,"lng":-0.07273,"zone":1,"station":"Aldgate East","walk":1,"web":"https://www.accorhotels.com/gb/hotel-5011-ibis-london-city/index.shtml","wheelchair":"yes","stars":"3"},{"id":"w812718418","name":"ibis Styles London Gloucester Road","brand":"ibis-styles","lat":51.49516,"lng":-0.18427,"zone":1,"station":"Gloucester Road","walk":2},{"id":"w836313606","name":"ibis Styles London Kensington","brand":"ibis-styles","lat":51.49358,"lng":-0.19206,"zone":1,"station":"Earl's Court","walk":3,"web":"https://ibis-styles-london-kensington-hotel.nochi.com/","stars":"3"},{"id":"w82770894","name":"ibis Styles London Southwark","brand":"ibis-styles","lat":51.50563,"lng":-0.09474,"zone":1,"station":"London Bridge","walk":7,"web":"https://all.accor.com/hotel/7465/index.en.shtml","wheelchair":"yes"},{"id":"w390050381","name":"Leman Locke","brand":"locke","lat":51.5145,"lng":-0.07078,"zone":1,"station":"Aldgate East","walk":2,"web":"https://www.lockeliving.com/leman-locke/"},{"id":"w151558960","name":"London Euston Travelodge","brand":"travelodge","lat":51.52815,"lng":-0.13097,"zone":1,"station":"Euston","walk":1,"web":"https://www.travelodge.co.uk/hotels/344/London-Central-Euston-hotel","wheelchair":"yes"},{"id":"w810617498","name":"Mercure London Bridge","brand":"mercure","lat":51.50534,"lng":-0.09913,"zone":1,"station":"Southwark","walk":7},{"id":"w273246022","name":"Mercure London Hyde Park","brand":"mercure","lat":51.5151,"lng":-0.17438,"zone":1,"station":"Paddington","walk":3,"web":"https://www.accorhotels.com/gb/hotel-A002-mercure-london-hyde-park-hotel/index.shtml","stars":"4"},{"id":"w95431483","name":"Mercure London Kensington","brand":"mercure","lat":51.49505,"lng":-0.19057,"zone":1,"station":"Earl's Court","walk":6,"web":"https://all.accor.com/hotel/8064/index.en.shtml","stars":"4"},{"id":"w344153537","name":"Mercure London Paddington","brand":"mercure","lat":51.51618,"lng":-0.17488,"zone":1,"station":"Paddington","walk":1,"web":"https://www.mercurepaddington.com/","wheelchair":"no","stars":"4"},{"id":"w168325260","name":"Motel One London Tower Hill","brand":"motel-one","lat":51.51273,"lng":-0.07516,"zone":1,"station":"Aldgate","walk":3},{"id":"n13788133150","name":"Moxy (Piccadilly Circus)","brand":"moxy","lat":51.50969,"lng":-0.13334,"zone":1,"station":"Piccadilly Circus","walk":1},{"id":"w476077469","name":"Novotel London Blackfriars","brand":"novotel","lat":51.50509,"lng":-0.10511,"zone":1,"station":"Southwark","walk":2,"web":"https://all.accor.com/hotel/7942/index.en.shtml","wheelchair":"yes"},{"id":"w82770805","name":"Novotel London City South","brand":"novotel","lat":51.50542,"lng":-0.09481,"zone":1,"station":"London Bridge","walk":7,"wheelchair":"yes"},{"id":"w42032685","name":"Novotel London Paddington","brand":"novotel","lat":51.51903,"lng":-0.18285,"zone":1,"station":"Paddington (H&C Line)-Underground","walk":5,"web":"http://www.novotel.com/gb/hotel-6455-novotel-london-paddington/index.shtml","stars":"4"},{"id":"w435775218","name":"Novotel London Tower Bridge","brand":"novotel","lat":51.51058,"lng":-0.07733,"zone":1,"station":"Tower Hill","walk":1,"stars":"4"},{"id":"w96202548","name":"Novotel London Waterloo","brand":"novotel","lat":51.49449,"lng":-0.11869,"zone":1,"station":"Lambeth North","walk":11,"wheelchair":"yes"},{"id":"n1196555368","name":"Numa London Bloomsbury","brand":"numa","lat":51.51889,"lng":-0.13188,"zone":1,"station":"Goodge Street","walk":4,"web":"https://numastays.com/locations/united-kingdom/london/fitzrovia/london-bloomsbury"},{"id":"w158054343","name":"Point A Hotels (Old Street)","brand":"point-a","lat":51.52261,"lng":-0.0841,"zone":1,"station":"Old Street","walk":7,"web":"https://www.pointahotels.com/","wheelchair":"yes"},{"id":"w100264417","name":"Point A King's Cross","brand":"point-a","lat":51.52889,"lng":-0.11937,"zone":1,"station":"King's Cross St. Pancras","walk":5,"web":"https://www.pointahotels.com/our-hotels/kings-cross/","wheelchair":"no"},{"id":"r4200439","name":"Premier Inn (Aldgate East)","brand":"premier-inn","lat":51.51402,"lng":-0.07005,"zone":1,"station":"Aldgate East","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-city-aldgate.html"},{"id":"w374527927","name":"Premier Inn (Angel)","brand":"premier-inn","lat":51.53486,"lng":-0.10549,"zone":1,"station":"Angel","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-angel-islington.html","wheelchair":"yes"},{"id":"n2137260103","name":"Premier Inn (Blackfriars)","brand":"premier-inn","lat":51.51288,"lng":-0.10519,"zone":1,"station":"Blackfriars","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-blackfriars-fleet-street.html"},{"id":"n4954373909","name":"Premier Inn (Borough)","brand":"premier-inn","lat":51.50342,"lng":-0.09108,"zone":1,"station":"Borough","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-southwark-borough-high-st.html","wheelchair":"yes"},{"id":"r12393708","name":"Premier Inn (King's Cross St. Pancras)","brand":"premier-inn","lat":51.53194,"lng":-0.1219,"zone":1,"station":"King's Cross St. Pancras","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html","wheelchair":"yes"},{"id":"n12571797745","name":"Premier Inn (Lambeth North)","brand":"premier-inn","lat":51.49604,"lng":-0.11259,"zone":1,"station":"Lambeth North","walk":5},{"id":"n2005106057","name":"Premier Inn (Leicester Square)","brand":"premier-inn","lat":51.51107,"lng":-0.13025,"zone":1,"station":"Leicester Square","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-leicester-square.html","wheelchair":"yes"},{"id":"n666744098","name":"Premier Inn (London Bridge)","brand":"premier-inn","lat":51.49952,"lng":-0.07913,"zone":1,"station":"London Bridge","walk":16,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-tower-bridge.html","wheelchair":"yes"},{"id":"w82770927","name":"Premier Inn (London Bridge)","brand":"premier-inn","lat":51.50693,"lng":-0.09313,"zone":1,"station":"London Bridge","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-southwark-bankside.html"},{"id":"n2389234330","name":"Premier Inn (Old Street)","brand":"premier-inn","lat":51.52742,"lng":-0.08747,"zone":1,"station":"Old Street","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-city-old-street.html"},{"id":"w207285933","name":"Premier Inn (Southwark)","brand":"premier-inn","lat":51.50506,"lng":-0.10094,"zone":1,"station":"Southwark","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-southwark-tate-modern.html","wheelchair":"yes"},{"id":"w1085798826","name":"Premier Inn (Southwark)","brand":"premier-inn","lat":51.50269,"lng":-0.1061,"zone":1,"station":"Southwark","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-southwark-southwark-station.html","wheelchair":"yes"},{"id":"r6762050","name":"Premier Inn (Tower Gateway)","brand":"premier-inn","lat":51.51122,"lng":-0.07158,"zone":1,"station":"Tower Gateway","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-city-tower-hill.html"},{"id":"n2952883084","name":"Premier Inn London Bank (Tower)","brand":"premier-inn","lat":51.50951,"lng":-0.08363,"zone":1,"station":"Monument","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-bank-tower.html","wheelchair":"yes"},{"id":"n5172631222","name":"Premier Inn London County Hall","brand":"premier-inn","lat":51.50248,"lng":-0.11825,"zone":1,"station":"Waterloo","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-county-hall.html"},{"id":"w125413499","name":"Premier Inn London Euston","brand":"premier-inn","lat":51.52768,"lng":-0.12897,"zone":1,"station":"Euston","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-euston.html","wheelchair":"yes"},{"id":"r14548261","name":"Premier Inn London Farringdon (Smithfield)","brand":"premier-inn","lat":51.5175,"lng":-0.10208,"zone":1,"station":"Farringdon","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-farringdon-smithfield.html"},{"id":"w516415471","name":"Premier Inn London Holborn","brand":"premier-inn","lat":51.51998,"lng":-0.11721,"zone":1,"station":"Holborn","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-holborn.html","wheelchair":"yes","stars":"3"},{"id":"r11502482","name":"Premier Inn London Kensington (Earl's Court)","brand":"premier-inn","lat":51.4938,"lng":-0.19069,"zone":1,"station":"Earl's Court","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kensington-earls-court.html","stars":"3"},{"id":"w147871124","name":"Premier Inn London Kensington (Olympia)","brand":"premier-inn","lat":51.49433,"lng":-0.19724,"zone":1,"station":"Earl's Court","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kensington-olympia.html","wheelchair":"yes","stars":"3"},{"id":"n9768313217","name":"Premier Inn London Paddington Basin","brand":"premier-inn","lat":51.51954,"lng":-0.17381,"zone":1,"station":"Edgware Road","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-paddington-paddington-basin.html"},{"id":"n603001046","name":"Premier Inn London Victoria","brand":"premier-inn","lat":51.49293,"lng":-0.14308,"zone":1,"station":"Victoria","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-victoria.html","wheelchair":"yes"},{"id":"n3450607891","name":"Premier Inn St Pancras","brand":"premier-inn","lat":51.52861,"lng":-0.12682,"zone":1,"station":"King's Cross St. Pancras","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-st-pancras.html","wheelchair":"yes"},{"id":"w106485321","name":"Premier Inn Waterloo","brand":"premier-inn","lat":51.50162,"lng":-0.11665,"zone":1,"station":"Waterloo","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-waterloo-westminster-bridge.html","wheelchair":"yes"},{"id":"n9979649183","name":"Residence Inn (Borough)","brand":"residence-inn","lat":51.4987,"lng":-0.08161,"zone":1,"station":"Borough","walk":14,"wheelchair":"yes"},{"id":"w1168161845","name":"Staybridge Suites (Vauxhall)","brand":"staybridge","lat":51.48918,"lng":-0.12076,"zone":1,"station":"Vauxhall","walk":7},{"id":"n675734360","name":"The Chamberlain","brand":"fullers","lat":51.5121,"lng":-0.07569,"zone":1,"station":"Tower Gateway","walk":3,"web":"http://www.fullershotels.com/rte.asp?id=13"},{"id":"w40470543","name":"Travelodge (Covent Garden)","brand":"travelodge","lat":51.51574,"lng":-0.12417,"zone":1,"station":"Covent Garden","walk":5,"web":"https://www.travelodge.co.uk/hotels/318/London-Central-Covent-Garden-hotel","wheelchair":"limited"},{"id":"n8887100324","name":"Travelodge (Elephant & Castle)","brand":"travelodge","lat":51.49734,"lng":-0.09841,"zone":1,"station":"Elephant & Castle","walk":6,"web":"https://www.travelodge.co.uk/hotels/690/London-Central-Elephant-and-Castle-hotel"},{"id":"n429269997","name":"Travelodge (King's Cross St. Pancras)","brand":"travelodge","lat":51.53009,"lng":-0.12034,"zone":1,"station":"King's Cross St. Pancras","walk":3,"web":"https://www.travelodge.co.uk/hotels/258/London-Central-Kings-Cross-hotel"},{"id":"w100260417","name":"Travelodge (King's Cross St. Pancras)","brand":"travelodge","lat":51.52713,"lng":-0.11422,"zone":1,"station":"King's Cross St. Pancras","walk":12,"web":"https://www.travelodge.co.uk/hotels/270/London-Central-Farringdon-hotel"},{"id":"r1317563","name":"Travelodge (King's Cross St. Pancras)","brand":"travelodge","lat":51.52932,"lng":-0.11519,"zone":1,"station":"King's Cross St. Pancras","walk":9,"web":"https://www.travelodge.co.uk/hotels/269/London-Central-Kings-Cross-Royal-Scot-hotel"},{"id":"n308847205","name":"Travelodge (Old Street)","brand":"travelodge","lat":51.52257,"lng":-0.08683,"zone":1,"station":"Old Street","walk":6,"web":"https://www.travelodge.co.uk/hotels/340/London-Central-City-Road-hotel","wheelchair":"yes"},{"id":"w77765233","name":"Travelodge (Southwark)","brand":"travelodge","lat":51.50385,"lng":-0.10251,"zone":1,"station":"Southwark","walk":3,"web":"https://www.travelodge.co.uk/hotels/342/London-Central-Southwark-hotel","wheelchair":"yes"},{"id":"w225107436","name":"Travelodge (Tower Gateway)","brand":"travelodge","lat":51.51102,"lng":-0.07354,"zone":1,"station":"Tower Gateway","walk":2,"web":"https://www.travelodge.co.uk/hotels/391/London-Central-Tower-Bridge-hotel"},{"id":"w316921044","name":"Travelodge (Vauxhall)","brand":"travelodge","lat":51.48541,"lng":-0.12376,"zone":1,"station":"Vauxhall","walk":1,"web":"https://www.travelodge.co.uk/hotels/576/London-Vauxhall-hotel"},{"id":"w445013135","name":"Travelodge London Central Aldgate East","brand":"travelodge","lat":51.51119,"lng":-0.06973,"zone":1,"station":"Tower Gateway","walk":6,"web":"https://www.travelodge.co.uk/hotels/355/London-Central-Aldgate-East-hotel"},{"id":"w143407590","name":"Travelodge London Central Bank","brand":"travelodge","lat":51.51197,"lng":-0.0888,"zone":1,"station":"Bank","walk":1,"web":"https://www.travelodge.co.uk/hotels/518/London-central-Bank-hotel"},{"id":"w687277749","name":"Travelodge London Central Marylebone","brand":"travelodge","lat":51.52221,"lng":-0.16414,"zone":1,"station":"Marylebone","walk":1,"web":"https://www.travelodge.co.uk/hotels/312/London-Central-Marylebone-hotel","stars":"3"},{"id":"w89974567","name":"Travelodge London Central Waterloo","brand":"travelodge","lat":51.50038,"lng":-0.10747,"zone":1,"station":"Lambeth North","walk":6,"web":"https://www.travelodge.co.uk/hotels/421/London-Central-Waterloo-hotel","wheelchair":"yes"},{"id":"w487532587","name":"Travelodge London City","brand":"travelodge","lat":51.51549,"lng":-0.07475,"zone":1,"station":"Aldgate","walk":2,"web":"https://www.travelodge.co.uk/hotels/639/London-City-hotel","wheelchair":"designated"},{"id":"w82677869","name":"Travelodge London Liverpool Street","brand":"travelodge","lat":51.51559,"lng":-0.0774,"zone":1,"station":"Aldgate","walk":3,"web":"https://www.travelodge.co.uk/hotels/44/London-Central-Liverpool-Street-hotel"},{"id":"n4117997533","name":"voco London - Bloomsbury by IHG","brand":"mercure","lat":51.52099,"lng":-0.12327,"zone":1,"station":"Russell Square","walk":4,"web":"http://www.mercure.com/gb/hotel-8066-mercure-london-bloomsbury/index.shtml"},{"id":"w1353643704","name":"Wilde Aparthotels Covent Garden","brand":"staycity","lat":51.50989,"lng":-0.1223,"zone":1,"station":"Embankment","walk":5,"wheelchair":"yes"},{"id":"w432267241","name":"YHA London Central","brand":"yha","lat":51.52059,"lng":-0.14243,"zone":1,"station":"Great Portland Street","walk":6,"web":"https://www.yha.org.uk/hostel/yha-london-central","wheelchair":"yes"},{"id":"w333395368","name":"YHA London Earls Court","brand":"yha","lat":51.49016,"lng":-0.1895,"zone":1,"station":"Earl's Court","walk":6,"web":"https://www.yha.org.uk/hostel/yha-london-earls-court"},{"id":"w118722498","name":"YHA London St Pauls","brand":"yha","lat":51.51314,"lng":-0.10057,"zone":1,"station":"Blackfriars","walk":4,"web":"https://www.yha.org.uk/hostel/yha-london-st-pauls"},{"id":"w43132385","name":"YOTEL London City","brand":"yotel","lat":51.52272,"lng":-0.10442,"zone":1,"station":"Farringdon","walk":4},{"id":"n13286224714","name":"Adagio (Whitechapel)","brand":"adagio","lat":51.51779,"lng":-0.06465,"zone":2,"station":"Whitechapel","walk":6,"web":"https://all.accor.com/hotel/B0I5/index.en.shtml"},{"id":"n14145106498","name":"citizenM (Kensington)","brand":"citizenm","lat":51.49605,"lng":-0.20943,"zone":2,"station":"Kensington","walk":3},{"id":"w94002258","name":"Greenwich Novotel","brand":"novotel","lat":51.47785,"lng":-0.01381,"zone":2,"station":"Greenwich","walk":1,"wheelchair":"yes"},{"id":"w108757161","name":"Holiday Inn Express - Stratford","brand":"hie","lat":51.53632,"lng":-0.00471,"zone":2,"station":"Stratford High Street","walk":5,"web":"https://www.ihg.com/holidayinnexpress/hotels/gb/en/london/lonst/hoteldetail","wheelchair":"yes"},{"id":"w25025384","name":"Holiday Inn Express (Canning Town)","brand":"hie","lat":51.51195,"lng":0.01151,"zone":2,"station":"Canning Town","walk":5},{"id":"w193655471","name":"Holiday Inn Express London - Limehouse","brand":"hie","lat":51.51078,"lng":-0.04364,"zone":2,"station":"Limehouse","walk":5,"web":"https://www.ihg.com/holidayinnexpress/hotels/gb/en/london/lonlh/hoteldetail"},{"id":"w165335079","name":"Holiday Inn Express London Greenwich","brand":"hie","lat":51.49234,"lng":0.00999,"zone":2,"station":"North Greenwich","walk":16,"web":"http://www.expressgreenwich.co.uk","wheelchair":"yes"},{"id":"w332721086","name":"Holiday Inn Express London Hammersmith","brand":"hie","lat":51.49316,"lng":-0.23143,"zone":2,"station":"Ravenscourt Park","walk":5,"web":"https://www.ihg.com/holidayinnexpress/hotels/gb/en/london/lonhs/hoteldetail","stars":"3"},{"id":"w109747335","name":"Holiday Inn Express Swiss Cottage","brand":"hie","lat":51.54845,"lng":-0.1806,"zone":2,"station":"Finchley Road","walk":3},{"id":"w143485938","name":"Holiday Inn London - West","brand":"holiday-inn","lat":51.52096,"lng":-0.26275,"zone":2,"station":"North Acton","walk":6,"web":"https://www.ihg.com/holidayinn/hotels/gb/en/london/lonpw/hoteldetail","wheelchair":"yes","stars":"4"},{"id":"w395903663","name":"Holiday Inn London - Whitechapel","brand":"holiday-inn","lat":51.51489,"lng":-0.05734,"zone":2,"station":"Shadwell","walk":6,"wheelchair":"yes","stars":"4"},{"id":"w1547982452","name":"hub by Premier Inn (West Brompton)","brand":"hub","lat":51.48682,"lng":-0.19679,"zone":2,"station":"West Brompton","walk":1,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/hub-london-west-brompton.html"},{"id":"n3983687177","name":"Hyatt House London Stratford","brand":"hyatt-house","lat":51.54259,"lng":-0.00729,"zone":2,"station":"Stratford","walk":5,"web":"https://www.hyatt.com/hyatt-house/en-US/lhrxs-hyatt-house-london-stratford","wheelchair":"yes","stars":"4"},{"id":"n13914433222","name":"Ibis (Cutty Sark)","brand":"ibis","lat":51.47972,"lng":-0.00905,"zone":2,"station":"Cutty Sark","walk":4,"web":"https://all.accor.com/hotel/0975/index.en.shtml","wheelchair":"designated"},{"id":"n13286224713","name":"Ibis Budget London Whitechapel","brand":"ibis-budget","lat":51.51775,"lng":-0.06488,"zone":2,"station":"Whitechapel","walk":6,"web":"https://secure.accorhotels.com/store/index.html#/en/hotel?hotelCode=8033","wheelchair":"yes","stars":"2"},{"id":"w441794621","name":"ibis London Canning Town","brand":"ibis","lat":51.5146,"lng":0.00938,"zone":2,"station":"Canning Town","walk":2},{"id":"w201557327","name":"Ibis London Docklands","brand":"ibis","lat":51.50707,"lng":-0.00703,"zone":2,"station":"Blackwall","walk":2},{"id":"r21193571","name":"Ibis London Earls Court","brand":"ibis","lat":51.48586,"lng":-0.19923,"zone":2,"station":"West Brompton","walk":5},{"id":"w977746440","name":"Ibis Shepherd's Bush","brand":"ibis","lat":51.50352,"lng":-0.22017,"zone":2,"station":"Shepherd's Bush","walk":2},{"id":"w508284951","name":"Moxy London Stratford","brand":"moxy","lat":51.54303,"lng":-0.00092,"zone":2,"station":"Stratford","walk":3,"web":"https://www.marriott.co.uk/hotels/maps/travel/lonof-moxy-london-stratford/"},{"id":"w365809829","name":"Novotel London Canary Wharf","brand":"novotel","lat":51.5012,"lng":-0.02334,"zone":2,"station":"Heron Quays","walk":4},{"id":"r13354984","name":"Novotel London West","brand":"novotel","lat":51.49198,"lng":-0.22051,"zone":2,"station":"Hammersmith","walk":4,"web":"https://www.novotellondonwest.co.uk/","stars":"4"},{"id":"n4306818845","name":"Premier Inn (Archway)","brand":"premier-inn","lat":51.56568,"lng":-0.13578,"zone":2,"station":"Archway","walk":1,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-archway.html","wheelchair":"yes"},{"id":"w107270675","name":"Premier Inn (Belsize Park)","brand":"premier-inn","lat":51.55146,"lng":-0.16712,"zone":2,"station":"Belsize Park","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hampstead.html","wheelchair":"limited"},{"id":"w321544987","name":"Premier Inn (Brixton)","brand":"premier-inn","lat":51.46173,"lng":-0.11467,"zone":2,"station":"Brixton","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-brixton.html"},{"id":"n9081909974","name":"Premier Inn (Canning Town)","brand":"premier-inn","lat":51.5129,"lng":0.00983,"zone":2,"station":"Canning Town","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-docklands-canning-town.html"},{"id":"w397628363","name":"Premier Inn (Dalston Junction)","brand":"premier-inn","lat":51.5464,"lng":-0.07326,"zone":2,"station":"Dalston Junction","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hackney.html","wheelchair":"yes"},{"id":"w6534148","name":"Premier Inn (Putney Bridge)","brand":"premier-inn","lat":51.468,"lng":-0.21097,"zone":2,"station":"Putney Bridge","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-putney-bridge.html","wheelchair":"yes"},{"id":"w206435404","name":"Premier Inn (Ravenscourt Park)","brand":"premier-inn","lat":51.49305,"lng":-0.23841,"zone":2,"station":"Ravenscourt Park","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hammersmith-ravenscourt-park.html","wheelchair":"yes"},{"id":"w132634772","name":"Premier Inn (Stratford International)","brand":"premier-inn","lat":51.54403,"lng":-0.0091,"zone":2,"station":"Stratford International","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-stratford.html"},{"id":"n8188139428","name":"Premier Inn (Turnham Green)","brand":"premier-inn","lat":51.48673,"lng":-0.25402,"zone":2,"station":"Turnham Green","walk":15,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-chiswick.html","wheelchair":"yes"},{"id":"w620144176","name":"Premier Inn (West Brompton)","brand":"premier-inn","lat":51.48625,"lng":-0.20252,"zone":2,"station":"West Brompton","walk":8,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-fulham.html"},{"id":"w777288384","name":"Premier Inn (Westferry)","brand":"premier-inn","lat":51.50978,"lng":-0.02633,"zone":2,"station":"Westferry","walk":1,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-canary-wharf-westferry.html","wheelchair":"yes"},{"id":"w160655153","name":"Premier Inn Battersea","brand":"premier-inn","lat":51.46664,"lng":-0.14977,"zone":2,"station":"Wandsworth Road","walk":14,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-clapham.html"},{"id":"w244667599","name":"Premier Inn London Greenwich","brand":"premier-inn","lat":51.47586,"lng":-0.01982,"zone":2,"station":"Deptford Bridge","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-greenwich.html"},{"id":"n12425548063","name":"Premier Inn London Hammersmith","brand":"premier-inn","lat":51.49369,"lng":-0.22374,"zone":2,"station":"Hammersmith","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hammersmith-shepherds-bush-road.html"},{"id":"w958974125","name":"Premier Inn London Lewisham","brand":"premier-inn","lat":51.46507,"lng":-0.01069,"zone":2,"station":"Lewisham","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-lewisham.html","wheelchair":"yes","stars":"3"},{"id":"w334180185","name":"Residence Inn by Marriott","brand":"residence-inn","lat":51.49362,"lng":-0.20219,"zone":2,"station":"West Kensington","walk":8,"web":"https://www.marriott.com/hotels/travel/lonrk-residence-inn-london-kensington/","wheelchair":"yes","stars":"3"},{"id":"n263506131","name":"Spark by Hilton London Chiswick","brand":"spark","lat":51.4927,"lng":-0.25078,"zone":2,"station":"Turnham Green","walk":6,"web":"https://www.hilton.com/en/hotels/lhrlcpe-spark-london-chiswick/"},{"id":"w870994026","name":"Staycity (Dalston Kingsland)","brand":"staycity","lat":51.54995,"lng":-0.07484,"zone":2,"station":"Dalston Kingsland","walk":3,"web":"https://www.staycity.com/london/dalston"},{"id":"n13204356101","name":"Travelodge (Bermondsey)","brand":"travelodge","lat":51.49991,"lng":-0.07718,"zone":2,"station":"Bermondsey","walk":15,"web":"https://www.travelodge.co.uk/hotels/705/London-Bermondsey-hotel"},{"id":"w160666422","name":"Travelodge (Clapham Junction)","brand":"travelodge","lat":51.46441,"lng":-0.16776,"zone":2,"station":"Clapham Junction","walk":3,"web":"https://www.travelodge.co.uk/hotels/569/London-Clapham-Junction-hotel"},{"id":"w330019322","name":"Travelodge (Clapham Junction)","brand":"travelodge","lat":51.46581,"lng":-0.18034,"zone":2,"station":"Clapham Junction","walk":12,"web":"https://www.travelodge.co.uk/hotels/43/London-Battersea-hotel"},{"id":"w259919434","name":"Travelodge (Finsbury Park)","brand":"travelodge","lat":51.56213,"lng":-0.10758,"zone":2,"station":"Finsbury Park","walk":4,"web":"https://www.travelodge.co.uk/hotels/610/London-Finsbury-Park-hotel"},{"id":"n14103893812","name":"Travelodge (Fulham Broadway)","brand":"travelodge","lat":51.48313,"lng":-0.20088,"zone":2,"station":"Fulham Broadway","walk":8,"web":"https://www.travelodge.co.uk/hotels/400/London-Fulham-hotel"},{"id":"w240442391","name":"Travelodge (Hackney Central)","brand":"travelodge","lat":51.54739,"lng":-0.05607,"zone":2,"station":"Hackney Central","walk":1,"web":"https://www.travelodge.co.uk/hotels/597/London-Hackney-hotel"},{"id":"w1013164174","name":"Travelodge (Manor House)","brand":"travelodge","lat":51.57022,"lng":-0.0961,"zone":2,"station":"Manor House","walk":1,"web":"https://www.travelodge.co.uk/hotels/676/London-Manor-House-hotel"},{"id":"n12101002732","name":"Travelodge (Peckham Rye)","brand":"travelodge","lat":51.47412,"lng":-0.06786,"zone":2,"station":"Peckham Rye","walk":8,"web":"https://www.travelodge.co.uk/hotels/691/London-Peckham-hotel"},{"id":"w1300202931","name":"Travelodge (Stratford High Street)","brand":"travelodge","lat":51.53994,"lng":0.00119,"zone":2,"station":"Stratford High Street","walk":4,"web":"https://www.travelodge.co.uk/hotels/727/London-Stratford-Centre-hotel"},{"id":"n10313745015","name":"Travelodge Greenwich High Road","brand":"travelodge","lat":51.47737,"lng":-0.01517,"zone":2,"station":"Greenwich","walk":2,"web":"https://www.travelodge.co.uk/hotels/594/London-Greenwich-High-Road-hotel","wheelchair":"yes","stars":"3"},{"id":"w706624060","name":"Travelodge London Acton","brand":"travelodge","lat":51.52238,"lng":-0.25658,"zone":2,"station":"North Acton","walk":4,"web":"https://www.travelodge.co.uk/hotels/641/London-Acton-hotel"},{"id":"w292337098","name":"Travelodge London Bethnal Green Hotel","brand":"travelodge","lat":51.52527,"lng":-0.0555,"zone":2,"station":"Bethnal Green","walk":4,"web":"https://www.travelodge.co.uk/hotels/571/London-Bethnal-Green-hotel"},{"id":"w143235225","name":"Travelodge London Cricklewood","brand":"travelodge","lat":51.55841,"lng":-0.21695,"zone":2,"station":"Willesden Green","walk":18,"web":"https://www.travelodge.co.uk/hotels/528/London-Cricklewood-hotel"},{"id":"w968820138","name":"Travelodge London Docklands Central","brand":"travelodge","lat":51.51143,"lng":-0.00032,"zone":2,"station":"East India","walk":4,"web":"https://www.travelodge.co.uk/hotels/697/London-Docklands-Central-hotel"},{"id":"w485839172","name":"Travelodge London Greenwich","brand":"travelodge","lat":51.47403,"lng":-0.02119,"zone":2,"station":"Deptford Bridge","walk":1,"web":"https://www.travelodge.co.uk/hotels/539/London-Greenwich-hotel","wheelchair":"yes"},{"id":"n11012537418","name":"Travelodge London Lewisham","brand":"travelodge","lat":51.45848,"lng":-0.01243,"zone":2,"station":"Lewisham","walk":11,"web":"https://www.travelodge.co.uk/hotels/695/London-Lewisham-hotel","wheelchair":"yes"},{"id":"w392479378","name":"Travelodge London Mile End","brand":"travelodge","lat":51.52181,"lng":-0.04798,"zone":2,"station":"Stepney Green","walk":2,"web":"https://www.travelodge.co.uk/hotels/673/London-Mile-End-hotel","wheelchair":"yes"},{"id":"w233406890","name":"Travelodge London Stratford","brand":"travelodge","lat":51.53694,"lng":-0.00389,"zone":2,"station":"Stratford High Street","walk":4,"web":"https://www.travelodge.co.uk/hotels/522/London-Stratford-hotel"},{"id":"n300500875","name":"VoCo  - Camden Lock","brand":"holiday-inn","lat":51.54046,"lng":-0.14606,"zone":2,"station":"Camden Town","walk":4,"web":"https://www.ihg.com/holidayinn/hotels/gb/en/london/loncl/hoteldetail"},{"id":"w47309139","name":"YHA London Thameside","brand":"yha","lat":51.50442,"lng":-0.0463,"zone":2,"station":"Rotherhithe","walk":9,"web":"https://www.yha.org.uk/hostel/yha-london-thameside"},{"id":"w591266030","name":"Coach & Horses","brand":"youngs","lat":51.48322,"lng":-0.28626,"zone":3,"station":"Kew Gardens","walk":11,"web":"https://coachhotelkew.co.uk"},{"id":"w871647040","name":"Courtyard by Marriott London City Airport","brand":"courtyard","lat":51.50352,"lng":0.0432,"zone":3,"station":"London City Airport","walk":6,"web":"https://www.marriott.co.uk/hotels/travel/lcyap-courtyard-london-city-airport/"},{"id":"w594575227","name":"Hampton by Hilton London Docklands","brand":"hampton","lat":51.50864,"lng":0.04091,"zone":3,"station":"Royal Albert","walk":6,"web":"https://www.hilton.com/en/hotels/londlhx-hampton-london-docklands/","wheelchair":"yes","stars":"3"},{"id":"w838561020","name":"Hampton by Hilton London Ealing","brand":"hampton","lat":51.51148,"lng":-0.31363,"zone":3,"station":"West Ealing","walk":8,"web":"https://www.hilton.com/en/hotels/loneahx-hampton-london-ealing/?WT.mc_id=zCBEC0GB1HP2NaturalSearch3Google_LGHotelListing4DGGeneric_5LocalSearch6LONEAHX7EN8i93902","stars":"4"},{"id":"n8002277920","name":"Hampton by Hilton London Park Royal","brand":"hampton","lat":51.52761,"lng":-0.28632,"zone":3,"station":"Park Royal","walk":2,"web":"https://www.hilton.com/en/hotels/lonprhx-hampton-london-park-royal/","wheelchair":"yes"},{"id":"w39887193","name":"Holiday Inn Brent Cross","brand":"holiday-inn","lat":51.57293,"lng":-0.22265,"zone":3,"station":"Brent Cross","walk":12,"web":"https://www.ihg.com/holidayinn/hotels/gb/en/london/bregc/hoteldetail"},{"id":"w488752417","name":"Holiday Inn Express (Colliers Wood)","brand":"hie","lat":51.41775,"lng":-0.1791,"zone":3,"station":"Colliers Wood","walk":1},{"id":"w594575230","name":"Holiday Inn Express London Excel","brand":"hie","lat":51.5086,"lng":0.04313,"zone":3,"station":"Royal Albert","walk":3,"web":"https://www.ihg.com/holidayinnexpress/hotels/gb/en/london/lonxc/hoteldetail"},{"id":"w25960232","name":"Hotel ibis Styles London Excel","brand":"ibis","lat":51.51024,"lng":0.02699,"zone":3,"station":"Custom House","walk":1,"wheelchair":"yes"},{"id":"w144949758","name":"Ibis (Maryland)","brand":"ibis","lat":51.5424,"lng":0.00445,"zone":3,"station":"Maryland","walk":7,"web":"http://www.ibis.com/gb/hotel-3099-ibis-london-stratford/index.shtml"},{"id":"n2035000910","name":"Ibis London Excel Docklands","brand":"ibis","lat":51.5079,"lng":0.02266,"zone":3,"station":"Royal Victoria","walk":5,"web":"http://www.ibis.com/de/hotel-3655-ibis-london-excel-docklands/index.shtml","wheelchair":"yes"},{"id":"w808590628","name":"Ibis Styles Hotel","brand":"ibis-styles","lat":51.51256,"lng":-0.31168,"zone":3,"station":"West Ealing","walk":10},{"id":"r3875170","name":"Ibis Styles London Leyton Hotel","brand":"ibis","lat":51.57336,"lng":-0.01501,"zone":3,"station":"Leyton Midland Road","walk":10},{"id":"w456191816","name":"Novotel London Brentford","brand":"novotel","lat":51.49091,"lng":-0.30227,"zone":3,"station":"South Ealing","walk":19},{"id":"n2059538880","name":"Novotel London Excel","brand":"novotel","lat":51.5079,"lng":0.0233,"zone":3,"station":"Custom House","walk":5,"web":"https://all.accor.com/hotel/3656/index.it.shtml"},{"id":"w1287383026","name":"Premier Inn (Beckton)","brand":"premier-inn","lat":51.5151,"lng":0.06141,"zone":3,"station":"Beckton","walk":1,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-beckton.html"},{"id":"w96064886","name":"Premier Inn (Colliers Wood)","brand":"premier-inn","lat":51.41393,"lng":-0.18028,"zone":3,"station":"Colliers Wood","walk":8,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-wimbledon-south.html"},{"id":"w224367315","name":"Premier Inn (Hanger Lane)","brand":"premier-inn","lat":51.52894,"lng":-0.29091,"zone":3,"station":"Hanger Lane","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hanger-lane.html"},{"id":"w677657356","name":"Premier Inn (South Ealing)","brand":"premier-inn","lat":51.49084,"lng":-0.30509,"zone":3,"station":"South Ealing","walk":19,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-brentford.html"},{"id":"w480477247","name":"Premier Inn (South Wimbledon)","brand":"premier-inn","lat":51.41886,"lng":-0.19866,"zone":3,"station":"South Wimbledon","walk":10,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-wimbledon-broadway.html"},{"id":"w128401517","name":"Premier Inn Ealing","brand":"premier-inn","lat":51.51298,"lng":-0.31003,"zone":3,"station":"Ealing Broadway","walk":10,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-ealing.html"},{"id":"w122188969","name":"Premier Inn London Docklands (Excel)","brand":"premier-inn","lat":51.50838,"lng":0.03875,"zone":3,"station":"Prince Regent","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-docklands-excel.html","wheelchair":"limited"},{"id":"w153575166","name":"Premier Inn Tottenham Hale","brand":"premier-inn","lat":51.5888,"lng":-0.06267,"zone":3,"station":"Tottenham Hale","walk":3,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-tottenham-hale.html"},{"id":"w379967724","name":"The Dog and Fox","brand":"youngs","lat":51.42516,"lng":-0.21772,"zone":3,"station":"Wimbledon","walk":14,"web":"http://www.dogandfoxwimbledon.co.uk/"},{"id":"w524800980","name":"The Forester","brand":"fullers","lat":51.50618,"lng":-0.32046,"zone":3,"station":"West Ealing","walk":13,"web":"https://www.foresterealing.co.uk/"},{"id":"w531239102","name":"The Rose and Crown","brand":"youngs","lat":51.42586,"lng":-0.22021,"zone":3,"station":"Wimbledon","walk":18,"web":"https://www.roseandcrownwimbledon.co.uk/","wheelchair":"limited"},{"id":"n4314441174","name":"Travelodge (Balham)","brand":"travelodge","lat":51.44284,"lng":-0.15293,"zone":3,"station":"Balham","walk":1,"web":"https://www.travelodge.co.uk/hotels/555/London-Balham-hotel","wheelchair":"yes"},{"id":"w27747281","name":"Travelodge (Stonebridge Park)","brand":"travelodge","lat":51.53797,"lng":-0.28317,"zone":3,"station":"Stonebridge Park","walk":14,"web":"https://www.travelodge.co.uk/hotels/309/London-Wembley-hotel"},{"id":"w91236756","name":"Travelodge (West Ealing)","brand":"travelodge","lat":51.5119,"lng":-0.31091,"zone":3,"station":"West Ealing","walk":11,"web":"https://www.travelodge.co.uk/hotels/500/London-Ealing-hotel"},{"id":"w871963949","name":"Travelodge (Wimbledon)","brand":"travelodge","lat":51.41941,"lng":-0.2057,"zone":3,"station":"Wimbledon","walk":3,"web":"https://www.travelodge.co.uk/hotels/699/London-Wimbledon-Central-hotel"},{"id":"n9622359524","name":"Travelodge (Wood Green)","brand":"travelodge","lat":51.59495,"lng":-0.10857,"zone":3,"station":"Wood Green","walk":5,"web":"https://www.travelodge.co.uk/hotels/628/London-Wood-Green-hotel"},{"id":"w1497761004","name":"Travelodge London Chiswick High Road","brand":"travelodge","lat":51.49234,"lng":-0.28073,"zone":3,"station":"Gunnersbury","walk":6,"web":"https://www.travelodge.co.uk/hotels/715/London-Chiswick-High-Road-hotel"},{"id":"w38836969","name":"Travelodge London City Airport","brand":"travelodge","lat":51.50408,"lng":0.04061,"zone":3,"station":"London City Airport","walk":9,"web":"https://travelodge.co.uk/hotels/294/London-City-Airport-hotel"},{"id":"w235754883","name":"Travelodge London Excel","brand":"travelodge","lat":51.50859,"lng":0.04211,"zone":3,"station":"Royal Albert","walk":4,"web":"https://travelodge.co.uk/hotels/553/London-Excel-hotel"},{"id":"w558259770","name":"Yotelpad London Stratford","brand":"yotel","lat":51.54267,"lng":0.00296,"zone":3,"station":"Maryland","walk":7},{"id":"w332402480","name":"Holiday Inn London Wembley","brand":"holiday-inn","lat":51.55575,"lng":-0.28503,"zone":4,"station":"Wembley Central","walk":14,"wheelchair":"yes"},{"id":"w416211544","name":"Ibis (Barking)","brand":"ibis","lat":51.53376,"lng":0.07203,"zone":4,"station":"Barking","walk":14},{"id":"n9661734729","name":"Ibis (Hounslow Central)","brand":"ibis","lat":51.46731,"lng":-0.3671,"zone":4,"station":"Hounslow Central","walk":7,"wheelchair":"yes"},{"id":"w332402487","name":"Ibis (Wembley Central)","brand":"ibis","lat":51.55524,"lng":-0.28508,"zone":4,"station":"Wembley Central","walk":14},{"id":"w416213523","name":"Ibis Budget (Barking)","brand":"ibis-budget","lat":51.53509,"lng":0.07094,"zone":4,"station":"Barking","walk":14},{"id":"w1039003140","name":"Ibis Styles - London Heathrow East","brand":"ibis-styles","lat":51.47824,"lng":-0.37334,"zone":4,"station":"Hounslow Central","walk":15,"web":"https://all.accor.com/hotel/B2S3/index.en.shtml","wheelchair":"yes"},{"id":"n11203673992","name":"Ibis Styles (Seven Kings)","brand":"ibis-styles","lat":51.56411,"lng":0.09616,"zone":4,"station":"Seven Kings","walk":1},{"id":"n3068039520","name":"Novotel London Wembley","brand":"novotel","lat":51.56111,"lng":-0.27902,"zone":4,"station":"Wembley Park","walk":4,"web":"http://www.novotel.com/de/hotel-9389-novotel-london-wembley/index.shtml","wheelchair":"yes","stars":"4"},{"id":"w544906125","name":"Premier Inn (Arnos Grove)","brand":"premier-inn","lat":51.61161,"lng":-0.13613,"zone":4,"station":"Arnos Grove","walk":9,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-new-southgate.html"},{"id":"w416213528","name":"Premier Inn (Barking)","brand":"premier-inn","lat":51.5342,"lng":0.07172,"zone":4,"station":"Barking","walk":14,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-barking.html"},{"id":"n5527974518","name":"Premier Inn (Colindale)","brand":"premier-inn","lat":51.58504,"lng":-0.24821,"zone":4,"station":"Colindale","walk":19,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hendon-the-hyde.html"},{"id":"w243852648","name":"Premier Inn (Kenton)","brand":"premier-inn","lat":51.583,"lng":-0.31747,"zone":4,"station":"Kenton","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-harrow.html"},{"id":"w170706691","name":"Premier Inn (Newbury Park)","brand":"premier-inn","lat":51.57441,"lng":0.08579,"zone":4,"station":"Newbury Park","walk":5,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-ilford-newbury-park.html","wheelchair":"yes"},{"id":"w62270986","name":"Premier Inn (Perivale)","brand":"premier-inn","lat":51.53293,"lng":-0.32232,"zone":4,"station":"Perivale","walk":7,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-greenford.html"},{"id":"w182431352","name":"Premier Inn (Richmond)","brand":"premier-inn","lat":51.46655,"lng":-0.29109,"zone":4,"station":"Richmond","walk":13,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-richmond.html","wheelchair":"yes"},{"id":"w904143724","name":"Premier Inn (Southgate)","brand":"premier-inn","lat":51.63121,"lng":-0.1265,"zone":4,"station":"Southgate","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-southgate.html"},{"id":"w237819863","name":"Premier Inn (Wembley Park)","brand":"premier-inn","lat":51.56285,"lng":-0.28099,"zone":4,"station":"Wembley Park","walk":2,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-wembley-park.html","wheelchair":"yes"},{"id":"w963009568","name":"Premier Inn London Wembley Stadium","brand":"premier-inn","lat":51.55572,"lng":-0.28413,"zone":4,"station":"Wembley Park","walk":15},{"id":"w748824064","name":"Premier Inn London Woolwich","brand":"premier-inn","lat":51.49268,"lng":0.06754,"zone":4,"station":"Woolwich","walk":4,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-woolwich-royal-arsenal.html"},{"id":"w432769894","name":"The Orange Tree","brand":"youngs","lat":51.46428,"lng":-0.30163,"zone":4,"station":"Richmond","walk":2,"web":"https://www.orangetreerichmond.co.uk/"},{"id":"w230362494","name":"Travelodge (Barking)","brand":"travelodge","lat":51.53715,"lng":0.07994,"zone":4,"station":"Barking","walk":4,"web":"https://www.travelodge.co.uk/hotels/377/London-Barking-hotel","wheelchair":"yes"},{"id":"w1136154016","name":"Travelodge (Gants Hill)","brand":"travelodge","lat":51.57714,"lng":0.05911,"zone":4,"station":"Gants Hill","walk":8,"web":"https://www.travelodge.co.uk/hotels/47/London-Ilford-Gants-Hill-hotel"},{"id":"w1271283650","name":"Travelodge (Hounslow Central)","brand":"travelodge","lat":51.4699,"lng":-0.36723,"zone":4,"station":"Hounslow Central","walk":3,"web":"https://www.travelodge.co.uk/hotels/575/London-Hounslow-hotel"},{"id":"n10583928434","name":"Travelodge (Ilford)","brand":"travelodge","lat":51.55733,"lng":0.07324,"zone":4,"station":"Ilford","walk":5,"web":"https://www.travelodge.co.uk/hotels/46/London-Ilford-hotel","wheelchair":"yes"},{"id":"w107976587","name":"Travelodge (Snaresbrook)","brand":"travelodge","lat":51.58288,"lng":0.02106,"zone":4,"station":"Snaresbrook","walk":4,"web":"https://www.travelodge.co.uk/hotels/483/London-Snaresbrook-hotel"},{"id":"n1782966240","name":"Travelodge (Southgate)","brand":"travelodge","lat":51.625,"lng":-0.12289,"zone":4,"station":"Southgate","walk":14},{"id":"n9327405118","name":"Travelodge Finchley","brand":"travelodge","lat":51.60093,"lng":-0.19485,"zone":4,"station":"Finchley Central","walk":3,"web":"https://www.travelodge.co.uk/hotels/614/London-Finchley-hotel"},{"id":"w1084648842","name":"Travelodge London Crystal Palace","brand":"travelodge","lat":51.41078,"lng":-0.05525,"zone":4,"station":"Anerley","walk":12,"web":"https://www.travelodge.co.uk/hotels/538/London-Crystal-Palace-hotel","wheelchair":"yes"},{"id":"n1131051706","name":"Travelodge London Whetstone","brand":"travelodge","lat":51.63513,"lng":-0.17566,"zone":4,"station":"Totteridge & Whetstone","walk":9,"web":"https://www.travelodge.co.uk/hotels/497/London-Whetstone-hotel"},{"id":"n2959234563","name":"Travelodge London Woolwich","brand":"travelodge","lat":51.49233,"lng":0.06307,"zone":4,"station":"Woolwich Arsenal","walk":8,"web":"https://www.travelodge.co.uk/hotels/554/London-Woolwich-hotel"},{"id":"w432809900","name":"Travelodge Richmond","brand":"travelodge","lat":51.45985,"lng":-0.30262,"zone":4,"station":"Richmond","walk":6,"web":"https://www.travelodge.co.uk/hotels/600/London-Richmond-Central-hotel","wheelchair":"yes"},{"id":"n5075462828","name":"Travelodge Wembley High Road","brand":"travelodge","lat":51.55195,"lng":-0.29617,"zone":4,"station":"Wembley Central","walk":1,"web":"https://www.travelodge.co.uk/hotels/590/London-Wembley-High-Road-hotel"},{"id":"w215645189","name":"Hampton by Hilton London Croydon","brand":"hampton","lat":51.37779,"lng":-0.09605,"zone":5,"station":"West Croydon","walk":7,"web":"https://www.hilton.com/en/hotels/crohxhx-hampton-london-croydon/","wheelchair":"yes","stars":"3.5"},{"id":"w187395726","name":"Hilton Garden Inn London Heathrow Airport","brand":"hgi","lat":51.46837,"lng":-0.41894,"zone":5,"station":"Hatton Cross","walk":6,"web":"https://www.hilton.com/en/hotels/lhrepgi-hilton-garden-inn-london-heathrow-airport/","wheelchair":"yes","stars":"4"},{"id":"w71738948","name":"Holiday Inn Express London-Croydon","brand":"hie","lat":51.37426,"lng":-0.10189,"zone":5,"station":"West Croydon","walk":8,"web":"https://www.hiexpress.com/hotels/us/en/croydon/loncr/hoteldetail","wheelchair":"yes","stars":"3"},{"id":"w138837338","name":"Leonardo Hotel London Croydon","brand":"leonardo","lat":51.37614,"lng":-0.09759,"zone":5,"station":"West Croydon","walk":7,"web":"https://www.leonardohotels.co.uk/hotels/london/croydon","wheelchair":"yes"},{"id":"w1292740709","name":"Premier Inn (Buckhurst Hill)","brand":"premier-inn","lat":51.6253,"lng":0.03238,"zone":5,"station":"Buckhurst Hill","walk":16},{"id":"w676486619","name":"Premier Inn (Dagenham Heathway)","brand":"premier-inn","lat":51.53117,"lng":0.14895,"zone":5,"station":"Dagenham Heathway","walk":19,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-dagenham.html"},{"id":"w250220161","name":"Premier Inn (West Croydon)","brand":"premier-inn","lat":51.37647,"lng":-0.09607,"zone":5,"station":"West Croydon","walk":8,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-croydon-town-centre.html"},{"id":"w478919288","name":"Premier Inn London Edgware","brand":"premier-inn","lat":51.6081,"lng":-0.27677,"zone":5,"station":"Edgware","walk":10,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-edgware.html"},{"id":"w668556602","name":"Premier Inn London Hayes, Heathrow","brand":"premier-inn","lat":51.502,"lng":-0.42628,"zone":5,"station":"Hayes & Harlington","walk":7,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-hayes-heathrow-hyde-park.html"},{"id":"w1043586063","name":"Staycity Aparthotels London Heathrow","brand":"staycity","lat":51.5033,"lng":-0.41876,"zone":5,"station":"Hayes & Harlington","walk":2},{"id":"w983122630","name":"Travelodge (Becontree)","brand":"travelodge","lat":51.53215,"lng":0.13379,"zone":5,"station":"Becontree","walk":17,"web":"https://www.travelodge.co.uk/hotels/638/London-Dagenham-hotel","wheelchair":"yes"},{"id":"w860397933","name":"Travelodge (Dagenham East)","brand":"travelodge","lat":51.54594,"lng":0.16659,"zone":5,"station":"Dagenham East","walk":3,"web":"https://www.travelodge.co.uk/hotels/664/London-Dagenham-East-hotel","wheelchair":"yes"},{"id":"w677046379","name":"Travelodge (Harrow-on-the-Hill)","brand":"travelodge","lat":51.58386,"lng":-0.33292,"zone":5,"station":"Harrow-on-the-Hill","walk":10,"web":"https://www.travelodge.co.uk/hotels/632/London-Harrow-hotel"},{"id":"w223593390","name":"Travelodge (Northolt)","brand":"travelodge","lat":51.54866,"lng":-0.36653,"zone":5,"station":"Northolt","walk":3,"web":"https://www.travelodge.co.uk/hotels/473/London-Northolt-hotel"},{"id":"w216941095","name":"Travelodge (Southbury)","brand":"travelodge","lat":51.64459,"lng":-0.05983,"zone":5,"station":"Southbury","walk":11,"web":"https://www.travelodge.co.uk/hotels/552/London-Enfield-hotel","wheelchair":"yes"},{"id":"w199735120","name":"Travelodge Croydon Central","brand":"travelodge","lat":51.37488,"lng":-0.09668,"zone":5,"station":"West Croydon","walk":9,"web":"https://www.travelodge.co.uk/hotels/322/London-Croydon-Central-hotel","wheelchair":"yes"},{"id":"w976570913","name":"Hilton Garden Inn London Heathrow Terminals 2 and 3","brand":"hgi","lat":51.46983,"lng":-0.45355,"zone":6,"station":"Heathrow Terminals 2 & 3","walk":3,"web":"https://www.hilton.com/en/hotels/lhrhegi-hilton-garden-inn-london-heathrow-terminals-2-and-3/","wheelchair":"yes","stars":"4"},{"id":"n6060841771","name":"Holiday Inn Express London Heathrow T4","brand":"hie","lat":51.45912,"lng":-0.44357,"zone":6,"station":"Heathrow Terminal 4","walk":3},{"id":"n6060652284","name":"Holiday Inn London - Heathrow Bath Road, an IHG Hotel","brand":"holiday-inn","lat":51.48153,"lng":-0.46134,"zone":6,"station":"Heathrow Terminals 2 & 3","walk":19},{"id":"w737416278","name":"Ibis Styles London Heathrow Airport Hotel","brand":"ibis-styles","lat":51.48159,"lng":-0.44841,"zone":6,"station":"Heathrow Terminals 2 & 3","walk":19},{"id":"w23352394","name":"Leonardo Hotel London Heathrow Airport","brand":"leonardo","lat":51.48143,"lng":-0.45766,"zone":6,"station":"Heathrow Terminals 2 & 3","walk":17,"web":"https://www.jurysinns.com/hotels/london/leonardo-heathrow-airport","stars":"4"},{"id":"n4972265299","name":"Premier Inn (Romford)","brand":"premier-inn","lat":51.57766,"lng":0.18671,"zone":6,"station":"Romford","walk":6,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-romford-mercury-gardens.html"},{"id":"w407503595","name":"Premier Inn (Uxbridge)","brand":"premier-inn","lat":51.54235,"lng":-0.49029,"zone":6,"station":"Uxbridge","walk":16,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-uxbridge.html"},{"id":"n4095616696","name":"Premier Inn (West Ruislip)","brand":"premier-inn","lat":51.57311,"lng":-0.43128,"zone":6,"station":"West Ruislip","walk":10,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-ruislip.html"},{"id":"r16552415","name":"Premier Inn London Heathrow Airport Terminal 4","brand":"premier-inn","lat":51.45967,"lng":-0.43988,"zone":6,"station":"Heathrow Terminal 4","walk":7,"web":"https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-heathrow-airport-terminal-4.html","wheelchair":"yes"},{"id":"w925744820","name":"Premier Inn Uxbridge Town Centre","brand":"premier-inn","lat":51.54701,"lng":-0.4783,"zone":6,"station":"Uxbridge","walk":1},{"id":"n12139667177","name":"Spark by Hilton London Romford","brand":"spark","lat":51.57538,"lng":0.18291,"zone":6,"station":"Romford","walk":1,"web":"https://www.hilton.com/en/hotels/lonrope-spark-london-romford/"},{"id":"n6063457067","name":"Staybridge Suites London - Heathrow Bath Road, an IHG Hotel","brand":"staybridge","lat":51.48154,"lng":-0.46172,"zone":6,"station":"Heathrow Terminals 2 & 3","walk":19,"web":"https://www.ihg.com/staybridge/hotels/gb/en/west-drayton/lonbr/hoteldetail"},{"id":"n5382875527","name":"Travelodge (Romford)","brand":"travelodge","lat":51.58026,"lng":0.1805,"zone":6,"station":"Romford","walk":10,"web":"https://www.travelodge.co.uk/hotels/313/London-Romford-hotel"}]};</script>
+<script>
+/* Places to stay — curated neighbourhoods for Airbnb-style rentals, and travel hubs.
+ * The hotel/aparthotel pool itself is data/stays.json, refreshed monthly.
+ * price: 1 = good value, 2 = mid, 3 = pricier (relative to London rentals). */
+const STAY_AREAS = [
+  { id: "islington", name: "Islington & Angel", zone: 1, station: "Angel", lat: 51.5322, lng: -0.1058, price: 3, good: ["couple", "solo"], q: "Islington, London",
+    vibe: "Georgian squares and Upper Street's restaurants, 10 minutes from King's Cross." },
+  { id: "clerkenwell", name: "Clerkenwell & Farringdon", zone: 1, station: "Farringdon", lat: 51.5203, lng: -0.1053, price: 3, good: ["couple", "solo", "friends"], q: "Clerkenwell, London",
+    vibe: "Very central and quieter at weekends, with the Elizabeth line to Heathrow." },
+  { id: "bayswater", name: "Bayswater & Paddington", zone: 1, station: "Bayswater", lat: 51.5121, lng: -0.1879, price: 2, good: ["family", "couple"], q: "Bayswater, London",
+    vibe: "Hyde Park on the doorstep and the Heathrow Express from Paddington." },
+  { id: "earlscourt", name: "Earl's Court", zone: 1, station: "Earl's Court", lat: 51.4920, lng: -0.1934, price: 2, good: ["family", "couple", "solo"], q: "Earl's Court, London",
+    vibe: "Two Tube lines to the museums and straight to Heathrow on the Piccadilly line." },
+  { id: "shoreditch", name: "Shoreditch & Hoxton", zone: 1, station: "Hoxton", lat: 51.5315, lng: -0.0757, price: 3, good: ["friends", "solo", "couple"], q: "Shoreditch, London",
+    vibe: "Street art, markets and nightlife; lively until late." },
+  { id: "bermondsey", name: "Bermondsey", zone: 2, station: "Bermondsey", lat: 51.4979, lng: -0.0637, price: 2, good: ["couple", "friends"], q: "Bermondsey, London",
+    vibe: "Warehouse flats near Borough Market and Tower Bridge, on the Jubilee line." },
+  { id: "camden", name: "Camden & Kentish Town", zone: 2, station: "Kentish Town", lat: 51.5507, lng: -0.1403, price: 2, good: ["friends", "solo", "couple"], q: "Kentish Town, London",
+    vibe: "Markets, live music and the canal, with the Northern line into town." },
+  { id: "hammersmith", name: "Hammersmith", zone: 2, station: "Hammersmith", lat: 51.4936, lng: -0.2251, price: 2, good: ["family", "couple"], q: "Hammersmith, London",
+    vibe: "Riverside pubs and four Tube lines, including a direct line to Heathrow." },
+  { id: "clapham", name: "Clapham", zone: 2, station: "Clapham Common", lat: 51.4618, lng: -0.1384, price: 2, good: ["friends", "couple"], q: "Clapham, London",
+    vibe: "Big green common, young and sociable, Northern line to the West End." },
+  { id: "brixton", name: "Brixton", zone: 2, station: "Brixton", lat: 51.4627, lng: -0.1145, price: 1, good: ["friends", "solo"], q: "Brixton, London",
+    vibe: "Food market, music venues and a fast Victoria line into the centre." },
+  { id: "canarywharf", name: "Canary Wharf & Limehouse", zone: 2, station: "Limehouse", lat: 51.5123, lng: -0.0397, price: 2, good: ["family", "couple", "solo"], q: "Limehouse, London",
+    vibe: "Modern flats by the water, quiet at weekends, Elizabeth and Jubilee lines." },
+  { id: "greenwich", name: "Greenwich", zone: 2, station: "Cutty Sark", lat: 51.4826, lng: -0.0096, price: 2, good: ["family", "couple"], q: "Greenwich, London",
+    vibe: "Village feel with the park, markets and river boats into town." },
+  { id: "stratford", name: "Stratford", zone: 2, station: "Stratford", lat: 51.5416, lng: -0.0034, price: 1, good: ["family", "friends", "solo"], q: "Stratford, London",
+    vibe: "Olympic Park and Westfield, with very fast links in every direction." },
+  { id: "walthamstow", name: "Walthamstow", zone: 3, station: "Walthamstow Central", lat: 51.5830, lng: -0.0199, price: 1, good: ["couple", "family", "solo"], q: "Walthamstow, London",
+    vibe: "A friendly village feel and the Victoria line straight to Oxford Circus." },
+  { id: "ealing", name: "Ealing", zone: 3, station: "Ealing Broadway", lat: 51.5150, lng: -0.3017, price: 1, good: ["family", "couple"], q: "Ealing, London",
+    vibe: "Leafy and calm, on the Elizabeth line to the centre and Heathrow." },
+  { id: "wimbledon", name: "Wimbledon", zone: 3, station: "Wimbledon", lat: 51.4214, lng: -0.2064, price: 2, good: ["family", "couple"], q: "Wimbledon, London",
+    vibe: "Leafy village and common, with fast trains to Waterloo." },
+];
+
+const STAY_HUBS = {
+  heathrow: { label: "Heathrow Airport", lat: 51.4713, lng: -0.4524, note: "Piccadilly and Elizabeth lines, Heathrow Express from Paddington" },
+  gatwick: { label: "Gatwick trains (Victoria / London Bridge)", lat: 51.4995, lng: -0.1153, points: [[51.4952, -0.1441], [51.5049, -0.0863]], note: "Gatwick Express from Victoria, Thameslink from London Bridge" },
+  stansted: { label: "Stansted Express (Liverpool Street)", lat: 51.5178, lng: -0.0823, note: "Stansted Express from Liverpool Street" },
+  stpancras: { label: "Eurostar & Luton (St Pancras)", lat: 51.5308, lng: -0.1238, note: "Eurostar and Thameslink to Luton from St Pancras" },
+  city: { label: "London City Airport", lat: 51.5033, lng: 0.0495, note: "DLR to London City Airport" },
+};
+
+</script>
+<script>
+/* London Trip Planner — Places to stay (a separate module from the trip plans).
+ * A short wizard finds good-value hotels and aparthotels in zones 1–6 from the
+ * monthly-refreshed pool (data/stays.json) and suggests Airbnb neighbourhoods. */
+(() => {
+  "use strict";
+  const { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer } = window.LTG;
+  const KEY = "ltg-stays-v1";
+  const CENTRE = { lat: 51.5074, lng: -0.1278 };
+  const TYPE_LABEL = { hotel: "Hotel", aparthotel: "Aparthotel", hostel: "Hostel (private rooms)", inn: "Pub with rooms" };
+  const TYPE_COLOR = { hotel: "#14284b", aparthotel: "#0f766e", hostel: "#d07a00", inn: "#7445b8" };
+
+  const QUESTIONS = [
+    { key: "dates", title: "When are you staying?", sub: "We use your dates to open live prices and availability.", type: "dates" },
+    { key: "guests", title: "Who's staying?", type: "single", cols: 2,
+      options: [{ v: "solo", l: "Just me" }, { v: "couple", l: "Two adults" }, { v: "friends", l: "Friends, 3–4 people" }, { v: "family", l: "Family with kids" }] },
+    { key: "type", title: "What kind of place?", type: "single",
+      options: [{ v: "any", l: "Best value, any type", d: "Hotels, aparthotels, hostels and pubs with rooms" }, { v: "hotel", l: "Hotel", d: "Reliable chains with 24-hour reception" },
+        { v: "aparthotel", l: "Apartment with a kitchen", d: "Aparthotels and serviced apartments" }, { v: "hostel", l: "Hostel private room", d: "Your own room, cheaper than a hotel" },
+        { v: "inn", l: "Pub with rooms", d: "Characterful rooms above a London pub" }, { v: "airbnb", l: "Airbnb", d: "We suggest neighbourhoods and open Airbnb with your filters" }] },
+    { key: "budget", title: "What's your budget per night?", sub: "For the whole room or place, not per person. We leave out luxury hotels and very basic places.", type: "single",
+      options: [{ v: 100, l: "Up to £100", d: "Budget chains, hostel private rooms" }, { v: 150, l: "Up to £150", d: "Most good-value hotels and aparthotels" }, { v: 200, l: "Up to £200", d: "Roomier rooms, aparthotels, prime spots" }] },
+    { key: "area", title: "Where would you like to be?", type: "single",
+      options: [{ v: "central", l: "In the centre (zone 1)", d: "Walk to the big sights; pricier" }, { v: "inner", l: "Central or close by (zones 1–2)", d: "The best balance for most visitors" },
+        { v: "value", l: "A short Tube ride out (zones 2–3)", d: "More space and better prices" }, { v: "any", l: "Anywhere in zones 1–6", d: "The cheapest good places, further out" }] },
+    { key: "hub", title: "Do you need to be near an airport or station?", type: "single",
+      options: [{ v: "none", l: "No" }].concat(Object.entries(STAY_HUBS).map(([v, h]) => ({ v, l: h.label, d: h.note }))) },
+    { key: "needs", title: "Anything you can't do without?", sub: "Optional. Leave it empty if nothing is essential.", type: "multi",
+      options: [{ v: "breakfast", l: "Breakfast included" }, { v: "kitchen", l: "A kitchen" }, { v: "family", l: "Family rooms" }, { v: "access", l: "Step-free / accessible" }, { v: "near", l: "Under 5 min walk to a station" }] },
+  ];
+  const DEFAULTS = { checkin: todayISO(), nights: 4, guests: "couple", type: "any", budget: 150, area: "inner", hub: "none", needs: [] };
+  const NEED_LABEL = { breakfast: "breakfast included", kitchen: "a kitchen", family: "family rooms", access: "step-free access", near: "under 5 min to a station" };
+
+  const SS = { step: 0, answers: { ...DEFAULTS, ...store.get(KEY, {}) }, data: null, tab: "stays", sort: "best", showAll: false, view: "list", relaxed: [] };
+  if (!SS.answers.checkin || SS.answers.checkin < todayISO()) SS.answers.checkin = todayISO();
+  const flow = $("#flow"), pane = $("#staysPane");
+
+  // ── data
+  async function loadData() {
+    if (SS.data) return SS.data;
+    if (window.LTG_STAYS_DATA) return (SS.data = window.LTG_STAYS_DATA);
+    const res = await fetch("data/stays.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status);
+    return (SS.data = await res.json());
+  }
+
+  // ── helpers
+  const checkout = (a) => { const d = parseDate(a.checkin); d.setDate(d.getDate() + Number(a.nights)); return d; };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const party = (g) => ({ solo: { adults: 1, kids: 0 }, couple: { adults: 2, kids: 0 }, friends: { adults: 3, kids: 0 }, family: { adults: 2, kids: 2 } }[g]);
+  const zoneRange = (area) => ({ central: [1, 1], inner: [1, 2], value: [2, 3], any: [1, 6] }[area]);
+  const optLabel = (q, v) => (q.options.find((o) => String(o.v) === String(v)) || {}).l || v;
+  const answerText = (key, a) => {
+    if (key === "dates") return `${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}`;
+    if (key === "needs") return a.needs.map((n) => NEED_LABEL[n]).join(", ") || "Nothing essential";
+    return optLabel(QUESTIONS.find((q) => q.key === key), a[key]);
+  };
+  const priceText = (b) => `£${b.price[0]}–£${b.price[1]}`;
+  const hubDist = (p, hub) => { const h = STAY_HUBS[hub]; if (!h) return null; return Math.min(...(h.points || [[h.lat, h.lng]]).map(([la, ln]) => km(p, { lat: la, lng: ln }))); };
+
+  function bookingUrl(s, a) {
+    const p = party(a.guests);
+    const q = new URLSearchParams({ ss: `${s.name}, London`, checkin: a.checkin, checkout: iso(checkout(a)), group_adults: p.adults, group_children: p.kids, no_rooms: 1 });
+    let url = `https://www.booking.com/searchresults.en-gb.html?${q}`;
+    for (let i = 0; i < p.kids; i++) url += "&age=8";
+    return url;
+  }
+  function airbnbUrl(area, a) {
+    const p = party(a.guests);
+    const q = new URLSearchParams({ checkin: a.checkin, checkout: iso(checkout(a)), adults: p.adults, children: p.kids, price_max: a.budget });
+    let url = `https://www.airbnb.co.uk/s/${encodeURIComponent(area.q.replace(/, /g, "--").replace(/ /g, "-"))}/homes?${q}`;
+    if (!(a.guests === "solo" && a.budget <= 100)) url += "&room_types%5B%5D=Entire%20home%2Fapt";
+    return url;
+  }
+
+  // ── matching
+  function match(a, data) {
+    const [zMin, zMax] = zoneRange(a.area);
+    const fam = a.guests === "family";
+    const typeOk = (b) => a.type === "any" ? true : a.type === "airbnb" ? b.kitchen : b.type === a.type;
+    const needOk = {
+      breakfast: (s, b) => b.breakfast === "included",
+      kitchen: (s, b) => b.kitchen,
+      family: (s, b) => b.family,
+      access: (s, b) => s.wheelchair === "yes" || (s.wheelchair !== "no" && b.type === "hotel" && b.tier !== "Budget"),
+      near: (s) => s.walk <= 5,
+    };
+    // a chosen airport or station also brings in places within 5 km of it, whatever the zone
+    const nearHub = (s) => a.hub !== "none" && hubDist(s, a.hub) <= 5;
+    const base = data.stays.map((s) => ({ s, b: data.brands[s.brand] })).filter(({ s, b }) =>
+      b && ((s.zone >= zMin && s.zone <= zMax) || nearHub(s)) && b.price[0] <= a.budget && typeOk(b) && !(fam && b.type === "hostel" && !b.family));
+
+    // apply must-haves; if too few match, relax them from the last one picked
+    let needs = [...a.needs], list = [];
+    const relaxed = [];
+    for (;;) {
+      list = base.filter(({ s, b }) => needs.every((n) => needOk[n](s, b)));
+      if (list.length >= 3 || !needs.length) break;
+      relaxed.push(needs.pop());
+    }
+    SS.relaxed = relaxed;
+
+    list.forEach((x) => {
+      const { s, b } = x;
+      const mid = (b.price[0] + b.price[1]) / 2;
+      const dCentre = km(s, CENTRE);
+      let sc = b.price[1] <= a.budget ? 8 : mid <= a.budget ? 5 : 1;
+      sc += { Value: 3, Budget: a.budget <= 100 ? 3 : 1, "Upper value": a.budget >= 200 ? 2 : 0 }[b.tier] || 0;
+      sc -= s.walk * 0.35;
+      sc -= dCentre * (a.hub !== "none" ? 0.1 : a.area === "central" || a.area === "inner" ? 0.6 : 0.25);
+      if (a.area === "any" || a.area === "value") sc += (200 - b.price[0]) / 40;
+      if (fam && b.family) sc += 3;
+      if ((a.guests === "couple" || fam) && b.type === "hostel") sc -= 2;
+      if (a.guests === "solo" && (b.type === "hostel" || b.type === "inn")) sc += 1;
+      if (s.wheelchair === "yes" && a.needs.includes("access")) sc += 2;
+      a.needs.forEach((n) => { if (needOk[n](s, b)) sc += 1.5; });
+      const hd = hubDist(s, a.hub);
+      if (hd != null) sc += Math.max(0, 16 - hd * 1.4);
+      Object.assign(x, { score: sc, dCentre, hub: hd });
+    });
+    return list;
+  }
+
+  function sorted(list) {
+    const by = {
+      best: (x, y) => y.score - x.score,
+      price: (x, y) => x.b.price[0] - y.b.price[0] || y.score - x.score,
+      centre: (x, y) => x.dCentre - y.dCentre,
+      station: (x, y) => x.s.walk - y.s.walk || y.score - x.score,
+    }[SS.sort];
+    const out = [...list].sort(by);
+    if (SS.sort !== "best") return out;
+    // keep the shortlist varied: at most 3 of one brand in the first 10
+    const top = [], rest = [], per = {};
+    out.forEach((x) => { if (top.length < 10 && (per[x.s.brand] || 0) < 3) { top.push(x); per[x.s.brand] = (per[x.s.brand] || 0) + 1; } else rest.push(x); });
+    return top.concat(rest);
+  }
+
+  function rankAreas(a) {
+    const [, zMax] = zoneRange(a.area);
+    const lvl = a.budget <= 100 ? 1 : a.budget <= 150 ? 2 : 3;
+    return STAY_AREAS.filter((x) => x.zone <= Math.max(zMax, a.area === "central" ? 1 : 2))
+      .map((x) => {
+        let sc = x.good.includes(a.guests) ? 4 : 0;
+        sc -= Math.max(0, x.price - lvl) * 3;
+        if (a.area === "central") sc -= (x.zone - 1) * 3;
+        const hd = hubDist(x, a.hub);
+        if (hd != null) sc += Math.max(0, 8 - hd * 0.8);
+        return { ...x, score: sc, hub: hd };
+      })
+      .sort((p, q) => q.score - p.score);
+  }
+
+  // ═════════════ WIZARD ═════════════
+  function start() {
+    SS.step = 0;
+    renderWizard();
+    loadData().catch(() => {});
+  }
+
+  function renderWizard() {
+    show("stays-wizard");
+    const total = QUESTIONS.length;
+    const review = SS.step >= total;
+    const q = QUESTIONS[SS.step];
+    const a = SS.answers;
+    const segs = Array.from({ length: total + 1 }, (_, i) => `<span class="${i < SS.step ? "done" : i === SS.step ? "now" : ""}"></span>`).join("");
+    let body = "", canNext = true;
+    if (review) {
+      body = `<dl class="review">${QUESTIONS.map((qq, i) => `<div class="review-row"><dt>${esc(qq.title.replace(/\?$/, ""))}</dt><dd>${esc(answerText(qq.key, a))}</dd><button class="link-btn" data-goto="${i}">Change</button></div>`).join("")}</dl>`;
+    } else if (q.type === "dates") {
+      body = `<div class="dates-pick">
+          <label class="field"><span>Check-in</span><input type="date" id="ciInput" min="${todayISO()}" value="${esc(a.checkin)}"></label>
+          <div class="field"><span>Nights</span>
+            <div class="stepper small"><button class="step-btn" data-n="-1" aria-label="One night fewer">−</button>
+            <output id="nightsOut"><b>${a.nights}</b><span>${a.nights === 1 ? "night" : "nights"}</span></output>
+            <button class="step-btn" data-n="1" aria-label="One night more">+</button></div></div>
+        </div>
+        <p class="hint" id="coHint">Check out ${fmtDate(checkout(a), { weekday: "long", day: "numeric", month: "long" })}.</p>`;
+    } else if (q.type === "multi") {
+      body = `<div class="chip-grid">${q.options.map((o) => { const on = a.needs.includes(o.v); return `<button class="pick ${on ? "on" : ""}" data-v="${o.v}" aria-pressed="${on}">${icon("check", "tick")}<span>${esc(o.l)}</span></button>`; }).join("")}</div>`;
+    } else {
+      body = `<div class="opts cols-${q.cols || 1}" role="radiogroup">${q.options.map((o) => {
+        const on = String(a[q.key]) === String(o.v);
+        return `<button class="opt ${on ? "on" : ""}" role="radio" aria-checked="${on}" data-v="${esc(o.v)}"><span class="radio" aria-hidden="true"></span><span class="opt-text"><span class="opt-l">${esc(o.l)}</span>${o.d ? `<span class="opt-d">${esc(o.d)}</span>` : ""}</span></button>`;
+      }).join("")}</div>`;
+    }
+    flow.innerHTML = `
+      <div class="flow-inner narrow">
+        <section class="card wizard stays-wizard" aria-labelledby="sqTitle">
+          <div class="wiz-top"><span class="step-label"><span class="module-tag">${icon("bed")}Places to stay</span> ${review ? "Review" : `Question ${SS.step + 1} of ${total}`}</span>
+            <button class="icon-btn" id="sClose" aria-label="Close" title="Close">${icon("close")}</button></div>
+          <div class="segments" aria-hidden="true">${segs}</div>
+          <h2 id="sqTitle">${review ? "Ready to find your stay?" : esc(q.title)}</h2>
+          ${review ? `<p class="sub">Check your answers. You can change any of them.</p>` : q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ""}
+          <div class="wiz-body">${body}</div>
+          <div class="wiz-nav">
+            <button class="btn" id="sBack" ${SS.step === 0 ? "disabled" : ""}>${icon("back")}Back</button>
+            <button class="btn primary" id="sNext" ${canNext ? "" : "disabled"}>${review ? "Find places to stay" : q && q.type === "multi" && !a.needs.length ? "Skip" : "Next"}${review ? "" : icon("next")}</button>
+          </div>
+        </section>
+      </div>`;
+    $("#sClose").onclick = () => window.LTG.renderHome();
+    $("#sBack").onclick = () => { SS.step = Math.max(0, SS.step - 1); renderWizard(); };
+    $("#sNext").onclick = next;
+    $$("[data-goto]").forEach((b) => b.onclick = () => { SS.step = +b.dataset.goto; renderWizard(); });
+    const ci = $("#ciInput");
+    const coHint = () => { $("#coHint").textContent = `Check out ${fmtDate(checkout(a), { weekday: "long", day: "numeric", month: "long" })}.`; };
+    if (ci) ci.oninput = () => { if (ci.value) { a.checkin = ci.value; coHint(); } };
+    $$("[data-n]").forEach((b) => b.onclick = () => {
+      a.nights = Math.min(30, Math.max(1, a.nights + +b.dataset.n));
+      $("#nightsOut").innerHTML = `<b>${a.nights}</b><span>${a.nights === 1 ? "night" : "nights"}</span>`; coHint();
+    });
+    $$(".pick").forEach((b) => b.onclick = () => {
+      const set = new Set(a.needs); set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+      a.needs = q.options.map((o) => o.v).filter((v) => set.has(v));
+      b.classList.toggle("on", set.has(b.dataset.v)); b.setAttribute("aria-pressed", set.has(b.dataset.v));
+      $("#sNext").innerHTML = (a.needs.length ? "Next" : "Skip") + icon("next");
+    });
+    $$(".opt").forEach((b) => b.onclick = () => {
+      const o = q.options.find((x) => String(x.v) === b.dataset.v);
+      a[q.key] = o.v;
+      $$(".opt").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+      setTimeout(next, 180);
+    });
+  }
+
+  async function next() {
+    store.set(KEY, SS.answers);
+    if (SS.step < QUESTIONS.length) { SS.step++; renderWizard(); return; }
+    let data;
+    try { data = await loadData(); }
+    catch (e) { toast("Couldn't load the list of places. Check your connection and try again."); return; }
+    showLoader({ count: data.stays.length, unit: "place", verb: "Checked", title: "Finding your place to stay", done: "Your shortlist is ready",
+      lines: ["Fluffing the pillows", "Checking the kettles", "Measuring the walk to the Tube", "Comparing breakfasts", "Skipping the five-star palaces",
+        "Reading the small print", "Testing the showers", "Asking the night porter", "Looking for blackout curtains", "Steering clear of the dodgy ones",
+        "Checking the fare zones", "Counting stops on the Piccadilly line"] });
+    openResults();
+  }
+
+  // ═════════════ RESULTS ═════════════
+  let smap, layer;
+  function openResults() {
+    const a = SS.answers;
+    SS.list = match(a, SS.data);
+    SS.areas = rankAreas(a);
+    SS.tab = a.type === "airbnb" ? "airbnb" : "stays";
+    SS.sort = "best"; SS.showAll = false;
+    show("stays");
+    initMap();
+    setView("list");
+    renderPane();
+  }
+
+  function renderPane() {
+    const a = SS.answers, d = SS.data;
+    const [zMin, zMax] = zoneRange(a.area);
+    const p = party(a.guests);
+    pane.innerHTML = `
+      <header class="trip-head">
+        <p class="eyebrow">${icon("bed")} Places to stay</p>
+        <h1 class="trip-title">${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}</h1>
+        <p class="trip-meta">${plural(p.adults, "adult")}${p.kids ? ` + ${p.kids === 1 ? "1 child" : `${p.kids} children`}` : ""} · up to £${a.budget} a night · zone${zMin === zMax ? ` ${zMin}` : `s ${zMin}–${zMax}`}${a.hub !== "none" ? ` · near ${esc(STAY_HUBS[a.hub].label)}` : ""}</p>
+        <div class="row-actions">
+          <button class="btn" id="sEdit">${icon("edit")}Change answers</button>
+          <button class="btn" id="sNew">${icon("plus")}New search</button>
+        </div>
+      </header>
+      <nav class="tabs" role="tablist">
+        ${[["stays", `Hotels & aparthotels (${SS.list.length})`], ["airbnb", `Airbnb areas (${SS.areas.length})`], ["tips", "Tips"]].map(([k, l]) =>
+          `<button role="tab" class="tab ${SS.tab === k ? "on" : ""}" aria-selected="${SS.tab === k}" data-stab="${k}">${l}</button>`).join("")}
+      </nav>
+      <div id="sBody" class="tab-body"></div>
+      <p class="disclaimer">Pool of ${d.stays.length} well-known, good-value places in zones 1–6, refreshed monthly (last update ${fmtDate(parseDate(d.updated), { day: "numeric", month: "long", year: "numeric" })}). Prices are typical ranges, not quotes: always check the live price. ${esc(d.attribution)}</p>
+      ${kofiBox()}`;
+    $("#sEdit").onclick = () => { SS.step = QUESTIONS.length; renderWizard(); };
+    $("#sNew").onclick = () => { SS.answers = { ...DEFAULTS, checkin: todayISO() }; start(); };
+    $$("[data-stab]", pane).forEach((b) => b.onclick = () => { SS.tab = b.dataset.stab; renderPane(); });
+    ({ stays: renderStays, airbnb: renderAreas, tips: renderTips })[SS.tab]();
+  }
+
+  function feature(b, s) {
+    const f = [];
+    if (b.breakfast === "included") f.push("Breakfast included"); else if (b.breakfast === "available") f.push("Breakfast available");
+    if (b.kitchen) f.push("Kitchen");
+    if (b.family) f.push("Family rooms");
+    if (s.wheelchair === "yes") f.push("Wheelchair accessible");
+    return f;
+  }
+
+  function renderStays() {
+    const a = SS.answers, body = $("#sBody");
+    const all = sorted(SS.list);
+    const LIMIT = 10, MAX = 25;
+    const shown = all.slice(0, SS.showAll ? MAX : LIMIT);
+    if (!all.length) {
+      body.innerHTML = `<div class="panel"><div><b>No hotels match all of that</b><p class="muted small">Try a higher budget, a wider area or another type of place. The Airbnb areas tab may also help.</p></div>
+        <button class="btn" id="sWiden">${icon("edit")}Change answers</button></div>`;
+      $("#sWiden").onclick = () => { SS.step = QUESTIONS.length; renderWizard(); };
+      showOnMap([]);
+      return;
+    }
+    body.innerHTML = `
+      ${SS.relaxed.length ? `<p class="notice">Few places had ${SS.relaxed.map((n) => NEED_LABEL[n]).join(" and ")}, so those aren't required in this list.</p>` : ""}
+      <div class="sort-row"><label for="sSort" class="muted small">Sort by</label>
+        <select id="sSort" class="select">
+          ${[["best", "Best match"], ["price", "Lowest price"], ["centre", "Closest to the centre"], ["station", "Closest to a station"]].map(([v, l]) => `<option value="${v}" ${SS.sort === v ? "selected" : ""}>${l}</option>`).join("")}
+        </select>
+        <span class="muted small">${all.length} found, showing ${shown.length}</span></div>
+      <ol class="stay-list">${shown.map((x, i) => {
+        const { s, b } = x;
+        return `<li class="stay">
+          <div class="stay-head"><span class="stay-num" style="background:${TYPE_COLOR[b.type]}">${i + 1}</span>
+            <div><h3>${esc(s.name)}</h3>
+            <p class="meta">${esc(TYPE_LABEL[b.type])} · <span class="tier">${esc(b.tier)}</span> · Zone ${s.zone} · ${s.walk} min walk to ${esc(s.station)}${x.hub != null ? ` · ${x.hub.toFixed(1)} km to ${esc(STAY_HUBS[a.hub].label.split(" (")[0])}` : ""}</p></div></div>
+          <p class="stay-price"><b>${priceText(b)}</b> <span class="muted small">typical per night</span></p>
+          <div class="tags">${feature(b, s).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</div>
+          <p class="desc">${esc(b.desc)}</p>
+          <div class="row-actions">
+            <a class="btn sm primary" href="${bookingUrl(s, a)}" target="_blank" rel="noopener">Check prices${icon("next")}</a>
+            ${s.web ? `<a class="btn sm" href="${esc(s.web)}" target="_blank" rel="noopener">Official site</a>` : ""}
+            <button class="btn sm" data-sfocus="${i}">${icon("map")}Map</button>
+          </div>
+        </li>`;
+      }).join("")}</ol>
+      ${all.length > LIMIT ? `<button class="btn block" id="sMore">${SS.showAll ? "Show fewer" : `Show ${Math.min(all.length, MAX) - LIMIT} more`}</button>` : ""}`;
+    $("#sSort").onchange = (e) => { SS.sort = e.target.value; renderStays(); };
+    const more = $("#sMore"); if (more) more.onclick = () => { SS.showAll = !SS.showAll; renderStays(); };
+    $$("[data-sfocus]", body).forEach((btn) => btn.onclick = () => focus(+btn.dataset.sfocus));
+    showOnMap(shown.map((x, i) => ({ lat: x.s.lat, lng: x.s.lng, n: i + 1, color: TYPE_COLOR[x.b.type], html: `<strong>${esc(x.s.name)}</strong><span class="pop-meta">${esc(TYPE_LABEL[x.b.type])} · Zone ${x.s.zone} · ${x.s.walk} min to ${esc(x.s.station)}</span><p>${priceText(x.b)} typical per night</p><a href="${bookingUrl(x.s, a)}" target="_blank" rel="noopener">Check prices</a>` })));
+  }
+
+  function renderAreas() {
+    const a = SS.answers, body = $("#sBody");
+    const lvl = ["", "£", "££", "£££"];
+    body.innerHTML = `
+      <p class="notice">Airbnb listings change every day, so instead of a stale list we suggest proven neighbourhoods. Each button opens Airbnb with your dates, guests and a £${a.budget} nightly cap already set${a.guests === "solo" && a.budget <= 100 ? "" : ", showing entire places only"}.</p>
+      <ol class="stay-list">${SS.areas.map((x, i) => `
+        <li class="stay">
+          <div class="stay-head"><span class="stay-num" style="background:#e0565b">${i + 1}</span>
+            <div><h3>${esc(x.name)}</h3><p class="meta">Zone ${x.zone} · near ${esc(x.station)} · ${lvl[x.price]} for London${x.hub != null ? ` · ${x.hub.toFixed(1)} km to ${esc(STAY_HUBS[a.hub].label.split(" (")[0])}` : ""}</p></div></div>
+          <p class="desc">${esc(x.vibe)}</p>
+          <div class="tags">${x.good.map((g) => `<span class="tag">Good for ${{ solo: "solo trips", couple: "couples", friends: "friends", family: "families" }[g]}</span>`).join("")}</div>
+          <div class="row-actions">
+            <a class="btn sm primary" href="${airbnbUrl(x, a)}" target="_blank" rel="noopener">Search Airbnb${icon("next")}</a>
+            <button class="btn sm" data-afocus="${i}">${icon("map")}Map</button>
+          </div>
+        </li>`).join("")}</ol>`;
+    $$("[data-afocus]", body).forEach((btn) => btn.onclick = () => focus(+btn.dataset.afocus));
+    showOnMap(SS.areas.map((x, i) => ({ lat: x.lat, lng: x.lng, n: i + 1, color: "#e0565b", html: `<strong>${esc(x.name)}</strong><span class="pop-meta">Zone ${x.zone} · near ${esc(x.station)}</span><p>${esc(x.vibe)}</p><a href="${airbnbUrl(x, a)}" target="_blank" rel="noopener">Search Airbnb</a>` })));
+  }
+
+  function renderTips() {
+    $("#sBody").innerHTML = `
+      <ul class="tips-list">
+        <li><b>Stay near a Tube station.</b> Ten minutes' walk to a station matters more than the zone. Zones 2–3 on a fast line (Victoria, Jubilee, Elizabeth) can be quicker than parts of zone 1.</li>
+        <li><b>Compare the total price.</b> Booking sites and Airbnb add cleaning and service fees; compare the final total for your dates, not the headline rate.</li>
+        <li><b>Book free cancellation.</b> London prices move a lot; a cancellable rate lets you rebook if prices drop.</li>
+        <li><b>Book direct for perks.</b> Chains such as Premier Inn, Travelodge and Hilton often have their lowest rates and flexible tickets on their own sites.</li>
+        <li><b>Check room sizes.</b> Central "compact" rooms can be very small: fine for sleeping, cramped for families or long stays.</li>
+        <li><b>For Airbnb</b>, choose listings with many recent reviews and a high rating, read where exactly the flat is, and check the check-in arrangements. Entire homes in London can only be let for 90 nights a year, so very long stays are better in an aparthotel.</li>
+        <li><b>Weekends cost more</b> near the centre; Sunday nights are often the cheapest.</li>
+      </ul>`;
+    showOnMap([]);
+  }
+
+  // ── map
+  function initMap() {
+    if (smap) { requestAnimationFrame(() => smap.invalidateSize()); return; }
+    smap = L.map("staysMap", { zoomControl: false, maxZoom: 18, minZoom: 9 }).setView([51.507, -0.13], 11);
+    L.control.zoom({ position: "topright" }).addTo(smap);
+    smap.attributionControl.setPrefix(false);
+    addBaseLayer(smap);
+    layer = L.layerGroup().addTo(smap);
+  }
+  let pendingFit = null;
+  function showOnMap(items) {
+    layer.clearLayers();
+    SS.markers = items.map((it) => L.marker([it.lat, it.lng], { icon: L.divIcon({ className: "pin", html: `<span style="--c:${it.color}">${it.n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] }) })
+      .bindPopup(`<div class="pop">${it.html}</div>`).addTo(layer));
+    const hub = STAY_HUBS[SS.answers.hub];
+    const pts = items.map((it) => [it.lat, it.lng]);
+    if (hub) {
+      (hub.points || [[hub.lat, hub.lng]]).forEach(([la, ln]) => L.marker([la, ln], { icon: L.divIcon({ className: "pin", html: `<span style="--c:#1d2a44">${icon("route")}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindTooltip(hub.label).addTo(layer));
+    }
+    if (!pts.length) return;
+    if (isMobile() && SS.view !== "map") { pendingFit = pts; return; }
+    smap.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 15 });
+  }
+  function focus(i) {
+    setView("map");
+    requestAnimationFrame(() => {
+      const m = SS.markers[i];
+      if (!m) return;
+      smap.flyTo(m.getLatLng(), Math.max(smap.getZoom(), 15), { duration: 0.5 });
+      setTimeout(() => m.openPopup(), 550);
+    });
+  }
+  function setView(v) {
+    SS.view = v;
+    $("#staysView").classList.toggle("show-map", v === "map");
+    $$("#staysSwitch button").forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    if (smap) requestAnimationFrame(() => { smap.invalidateSize(); if (pendingFit && v === "map") { smap.fitBounds(L.latLngBounds(pendingFit).pad(0.15), { maxZoom: 15 }); pendingFit = null; } });
+  }
+  $$("#staysSwitch button").forEach((b) => b.onclick = () => setView(b.dataset.view));
+
+  window.LTGStays = { start, match, SS };
 })();
 
 </script>
