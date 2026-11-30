@@ -32,6 +32,8 @@ Plans are stored in this browser on this device. Clearing your browser data remo
 
 **Share with friends:** tap **Share** on your plan. You can use your phone's share menu, copy the link, send it on WhatsApp or by email, or copy the whole plan as text. Your friends see the same days, stops and map, and can tap **Save this plan** to keep their own copy. The link only contains your answers (dates, interests and so on), never your saved plans or location.
 
+**Print it:** tap **Print** on your plan. Choose the whole trip (with a cover page and day overview) or just the selected day, whether each day starts on a new page, and whether to include tips. Each day prints as a checklist with times, a small sketch map of the stops and a QR code you can scan for the walking route. Pick **Save as PDF** in the print window to keep a copy on your phone.
+
 ## 6. Use it without internet
 1. Open the app once while you're online. It then keeps working offline.
 2. Before you travel, open your plan and tap **Save map offline**. This stores the map around your stops.

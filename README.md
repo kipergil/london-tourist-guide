@@ -16,6 +16,7 @@ New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app u
 ### Features
 
 - **Saved trips**: save any plan in the browser, start a new plan with different choices, and switch between them. Plans are stored in `localStorage` on the device.
+- **Print**: a paper layout of the whole trip (cover page, day overview, QR code to the plan) or one day, with a checklist, a sketch map and a QR code for each day's walking route. Ctrl+P on a plan prints the same layout.
 - **Share with friends**: share a plan by the system share menu, link, WhatsApp, email or as text. The link carries only the answers (`#plan&d=5&s=2026-12-04&t=art,royal&…`), and the plan is rebuilt from them when a friend opens it.
 - **Detailed map**: [OpenFreeMap](https://openfreemap.org) vector maps with roads, parks, the Thames and stations. The layers button switches between *detailed* and *simple*, and dark mode gets a dark map.
 - **Your location on demand**: the target button shows and follows your position, with the distance to the nearest stop of the selected day.
@@ -42,7 +43,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 | `js/basemap.js` | Simplified base map (the Thames and parks) for the shareable single-file build |
 | `css/styles.css` | Styles (light/dark, phone layout, print) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and install |
-| `vendor/` | Leaflet 1.9.4, MapLibre GL 5.6.0 and maplibre-gl-leaflet 0.1.2, served locally so they work offline (licences included) |
+| `vendor/` | Leaflet 1.9.4, MapLibre GL 5.6.0, maplibre-gl-leaflet 0.1.2 and qrcode-generator 1.4.4, served locally so they work offline (licences included) |
 
 ## How the itinerary is built
 

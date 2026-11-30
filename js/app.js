@@ -49,6 +49,7 @@
     route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+    print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
     share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
@@ -114,6 +115,7 @@
   const flow = $("#flow"), results = $("#results"), pane = $("#pane");
 
   function show(screen) {
+    if (screen !== "results") clearPrint();
     if (screen === "guide") S.lastScreen = S.screen;
     S.screen = screen;
     flow.hidden = screen === "results";
@@ -213,7 +215,7 @@
       ["list", "Follow your days", `Each day has its own tab. Stops are in walking order with rough times, a lunch idea and an evening plan. Tap a place name to see it on the map, or <b>Directions</b> for walking directions. Stays of a week or more include day trips out of London and a free day each week.`],
       ["map", "Use the map", `On a phone, switch between <b>Plan</b> and <b>Map</b> at the bottom of the screen. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
-      ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy.`],
+      ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
@@ -500,8 +502,10 @@
     box.innerHTML = `
       <button class="btn ${saved ? "" : "primary"}" id="saveBtn" ${saved ? "disabled" : ""}>${icon(saved ? "check" : "bookmark")}${saved ? "Saved" : t ? "Save changes" : "Save this plan"}</button>
       <button class="btn" id="shareBtn">${icon("share")}Share</button>
+      ${ARTIFACT ? "" : `<button class="btn" id="printBtn">${icon("print")}Print</button>`}
       <button class="btn" id="editBtn">${icon("edit")}Change answers</button>`;
     $("#shareBtn").onclick = openShare;
+    const pb = $("#printBtn"); if (pb) pb.onclick = openPrintDialog;
     $("#saveBtn").onclick = () => {
       if (t && !saved) {
         setTrips(trips().map((x) => x.id === t.id ? { ...x, answers: { ...S.answers }, savedAt: Date.now() } : x));
@@ -590,6 +594,124 @@
     };
   }
   $("#shareClose").onclick = () => $("#shareDialog").close();
+
+  // ── printing: a separate paper layout of the whole trip (or one day)
+  const printView = $("#printView");
+  function clearPrint() { printView.innerHTML = ""; document.body.classList.remove("print-ready"); }
+
+  function qrSvg(text) {
+    if (typeof qrcode !== "function") return "";
+    try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }); }
+    catch (e) { return ""; }
+  }
+  function routeUrl(day) {
+    const st = day.stops;
+    if (!st.length) return "";
+    const ll = (p) => `${p.lat},${p.lng}`;
+    if (day.kind === "trip") return `https://www.google.com/maps/dir/?api=1&destination=${ll(st[0])}&travelmode=transit`;
+    if (st.length === 1) return `https://www.google.com/maps/dir/?api=1&destination=${ll(st[0])}&travelmode=walking`;
+    const mid = st.slice(1, -1).slice(0, 8).map(ll).join("|");
+    return `https://www.google.com/maps/dir/?api=1&origin=${ll(st[0])}&destination=${ll(st[st.length - 1])}${mid ? `&waypoints=${encodeURIComponent(mid)}` : ""}&travelmode=walking`;
+  }
+
+  // small paper map: stops in order over the Thames and parks
+  function miniMap(stops, color) {
+    if (!stops.length || typeof BASEMAP === "undefined") return "";
+    const W = 240, H = 170, pad = 22, cos = Math.cos(51.5 * Math.PI / 180);
+    const xs = stops.map((p) => p.lng * cos), ys = stops.map((p) => p.lat);
+    const span = 0.012;
+    let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if (x1 - x0 < span) { const m = (x0 + x1) / 2; x0 = m - span / 2; x1 = m + span / 2; }
+    if (y1 - y0 < span * 0.7) { const m = (y0 + y1) / 2; y0 = m - span * 0.35; y1 = m + span * 0.35; }
+    const k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const P = (lat, lng) => [(W / 2 + (lng * cos - mx) * k).toFixed(1), (H / 2 - (lat - my) * k).toFixed(1)];
+    const path = (pts) => pts.map(([la, ln], i) => (i ? "L" : "M") + P(la, ln).join(" ")).join("");
+    const parks = Object.values(BASEMAP.parks).map((r) => `<path d="${path(r)}Z" fill="#cfe5c0"/>`).join("");
+    const river = `<path d="${path(BASEMAP.thames)}" fill="none" stroke="#a9cbe6" stroke-width="${Math.max(3, 0.002 * k).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const pts = stops.map((p) => P(p.lat, p.lng));
+    const line = pts.length > 1 ? `<path d="M${pts.map((q) => q.join(" ")).join("L")}" fill="none" stroke="${color}" stroke-width="2.2"/>` : "";
+    const dots = pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${color}" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${(+y + 3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Inter,Arial,sans-serif">${i + 1}</text>`).join("");
+    return `<svg class="pv-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sketch map of the day's stops"><rect width="${W}" height="${H}" fill="#f6f1e8"/>${parks}${river}${line}${dots}</svg>`;
+  }
+
+  function renderPrint({ scope = "all", newPage = false, tips = true } = {}) {
+    const days = scope === "day" ? [S.plan.days[S.day]] : S.plan.days;
+    const a = S.answers;
+    const box = '<span class="pv-box" aria-hidden="true"></span>';
+    const dayHtml = (day) => {
+      const color = DAY_COLORS[day.i % DAY_COLORS.length];
+      const idx = new Map(day.stops.map((p, i) => [p.id, i + 1]));
+      const rows = day.timeline.map((e) => {
+        if (e.type === "move") return `<tr class="pv-mv"><td></td><td></td><td>↳ ${esc(e.text)}</td></tr>`;
+        if (e.type === "lunch") return `<tr class="pv-lunch"><td></td><td class="pv-time">${e.time ? fmtTime(e.time) : ""}</td><td><b>Lunch.</b> ${esc(e.text)}</td></tr>`;
+        const p = e.place;
+        return `<tr><td>${box}</td><td class="pv-time">${fmtTime(e.time)}</td><td><span class="pv-num" style="background:${color}">${idx.get(p.id)}</span><b>${esc(p.name)}</b>
+          <span class="pv-meta">${esc(CATEGORIES[p.cat].label)} · about ${p.dur} h · ${COST[p.cost]}</span>${tips ? `<div class="pv-tip">${esc(p.tip)}</div>` : ""}</td></tr>`;
+      }).join("");
+      const url = routeUrl(day);
+      const qr = url ? qrSvg(url) : "";
+      const side = day.kind === "free" ? "" : `<aside class="pv-side">${day.kind === "city" ? miniMap(day.stops, color) : ""}
+        ${qr ? `<div class="pv-qr-row"><div class="pv-qr">${qr}</div><span>Scan for ${day.kind === "trip" ? "train and transport directions" : "the day's walking route"} in Google Maps</span></div>` : ""}</aside>`;
+      const evening = day.evening.type === "theatre" ? `<b>Evening show:</b> ${esc(day.evening.place.name)}. ${esc(day.evening.place.tip)}` : `<b>Evening:</b> ${esc(day.evening.text)}`;
+      return `<section class="pv-day${newPage ? " pv-break" : ""}" style="--c:${color}">
+        <header class="pv-dh"><p class="pv-eyebrow">Day ${day.i + 1} · ${fmtDate(day.date, { weekday: "long", day: "numeric", month: "long" })}</p><h2>${esc(day.title)}</h2></header>
+        ${day.events.length ? `<p class="pv-events">★ On today: ${day.events.map((e) => esc(e.name)).join(" · ")}</p>` : ""}
+        <div class="pv-body${side ? "" : " full"}">
+          <div>${day.kind === "free"
+            ? `<ul class="pv-ideas">${day.ideas.map((x) => `<li>${box}<span>${esc(x)}</span></li>`).join("")}</ul>`
+            : `<table class="pv-tl"><tbody>${rows}</tbody></table>`}
+            <p class="pv-foot">${evening}</p>
+            ${day.walk ? `<p class="pv-foot"><b>Walk it:</b> ${esc(day.walk.name)} (${day.walk.km} km), linking several of today's stops.</p>` : ""}
+          </div>
+          ${side}
+        </div>
+      </section>`;
+    };
+    const overview = S.plan.days.map((d) => `<tr><td><b>${d.i + 1}</b></td><td>${fmtDate(d.date, { weekday: "short", day: "numeric", month: "short" })}</td><td>${esc(d.title)}</td><td class="pv-c">${d.kind === "free" ? "–" : d.stops.length}</td></tr>`).join("");
+    const shareQr = qrSvg(shareUrl());
+    printView.innerHTML = `
+      <div class="pv">
+        ${scope === "all" ? `
+        <section class="pv-cover">
+          <p class="pv-brand"><span class="pv-logo"></span>London Trip Planner</p>
+          <h1>${esc(planName())}</h1>
+          <p class="pv-summary">${esc(tripSummary(a))}</p>
+          <p class="pv-themes">${a.themes.map((t) => esc(THEMES[t].label)).join(" · ")}</p>
+          <div class="pv-cover-grid">
+            <table class="pv-overview"><thead><tr><th>Day</th><th>Date</th><th>Plan</th><th class="pv-c">Stops</th></tr></thead><tbody>${overview}</tbody></table>
+            ${shareQr ? `<div class="pv-share"><div class="pv-qr big">${shareQr}</div><p>Scan to open this plan with the live map on your phone.</p></div>` : ""}
+          </div>
+          <div class="pv-good"><b>Good to know</b>
+            <ul><li>Tick the boxes as you go. Times are estimates, so move things around as you like.</li>
+            <li>Opening hours, prices and event dates change. Check official websites and book timed tickets for big attractions.</li>
+            <li>Tap a contactless card or phone on buses and the Tube; a daily cap limits what you spend.</li>
+            <li>In an emergency call 999. For non-urgent medical help call 111.</li></ul></div>
+        </section>` : ""}
+        ${days.map(dayHtml).join("")}
+        <p class="pv-end">Printed ${fmtDate(new Date(), { day: "numeric", month: "long", year: "numeric" })} from london-tourist-guide.vercel.app</p>
+      </div>`;
+    document.body.classList.add("print-ready");
+  }
+
+  function openPrintDialog() {
+    const dlg = $("#printDialog");
+    $("#printDayLabel").textContent = `Just day ${S.day + 1} (${fmtDate(S.plan.days[S.day].date, { weekday: "short", day: "numeric", month: "short" })})`;
+    $("#printAllLabel").textContent = `Whole trip (${plural(S.plan.days.length, "day")}) with a cover page`;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  $("#printForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    renderPrint({ scope: f.scope.value, newPage: f.newPage.checked, tips: f.tips.checked });
+    $("#printDialog").close();
+    setTimeout(() => window.print(), 60);
+  });
+  $("#printCancel").onclick = () => $("#printDialog").close();
+  // Ctrl+P / browser menu on a plan prints the whole trip too
+  // (only when nothing was prepared by the Print button; cleared once printing is done)
+  window.addEventListener("beforeprint", () => { if (!printView.innerHTML && S.screen === "results" && S.plan) renderPrint(); });
+  window.addEventListener("afterprint", () => setTimeout(clearPrint, 500));
 
   // ── save dialog
   function openSaveDialog() {

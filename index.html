@@ -65,6 +65,23 @@
     </form>
   </dialog>
 
+  <dialog id="printDialog" class="dialog" aria-labelledby="printTitle">
+    <form id="printForm" method="dialog">
+      <div class="sheet-head"><h2 id="printTitle">Print your plan</h2>
+        <button type="button" class="icon-btn" id="printCancel" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <fieldset class="choice"><legend>What to print</legend>
+        <label><input type="radio" name="scope" value="all" checked><span id="printAllLabel">Whole trip with a cover page</span></label>
+        <label><input type="radio" name="scope" value="day"><span id="printDayLabel">Just the selected day</span></label>
+      </fieldset>
+      <fieldset class="choice"><legend>Options</legend>
+        <label><input type="checkbox" name="newPage"><span>Start each day on a new page</span></label>
+        <label><input type="checkbox" name="tips" checked><span>Include tips for each stop</span></label>
+      </fieldset>
+      <p class="muted small">Each day gets a checklist, a sketch map and a QR code for its walking route. Choose "Save as PDF" in the print window to keep a copy on your phone.</p>
+      <div class="row-actions end"><button type="submit" class="btn primary">Print</button></div>
+    </form>
+  </dialog>
+
   <dialog id="shareDialog" class="dialog" aria-labelledby="shareTitle">
     <div class="sheet-head"><h2 id="shareTitle">Share this plan</h2>
       <button class="icon-btn" id="shareClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
@@ -78,10 +95,12 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="printView" class="print-view"></div>
 
   <script src="vendor/leaflet.js"></script>
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/leaflet-maplibre-gl.js"></script>
+  <script src="vendor/qrcode.js"></script>
   <script src="js/data.js"></script>
   <script src="js/basemap.js"></script>
   <script src="js/engine.js"></script>
