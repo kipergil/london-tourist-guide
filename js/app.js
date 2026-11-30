@@ -125,6 +125,7 @@
     $("#staysView").hidden = screen !== "stays";
     $("#staysSwitch").hidden = screen !== "stays";
     document.body.dataset.screen = screen;
+    updateNav();
     window.scrollTo(0, 0);
   }
 
@@ -222,11 +223,11 @@
     const steps = [
       ["plus", "Plan your trip", `Tap <b>Start a new plan</b> and answer nine short questions: how many days (1 to 30), your arrival date, what you enjoy, your pace and budget. Check your answers on the last screen, then tap <b>Build my plan</b>.`],
       ["list", "Follow your days", `Each day has its own tab. Stops are in walking order with rough times, a lunch idea and an evening plan. Tap a place name to see it on the map, or <b>Directions</b> for walking directions. Stays of a week or more include day trips out of London and a free day each week.`],
-      ["map", "Use the map", `On a phone, switch between <b>Plan</b> and <b>Map</b> at the bottom of the screen. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
+      ["map", "Use the map", `On a phone, switch between <b>List</b> and <b>Map</b> just under the title. Numbered pins follow the day's order. The layers button switches between a detailed and a simple map, and <b>Key</b> explains the colours.`],
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
-      ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
+      ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Start another plan from the <b>Plan</b> tab to try different answers, and open any saved plan from the <b>Saved</b> tab. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
-      ["bed", "Find a place to stay", `Tap <b>Stays</b> in the top bar (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
+      ["bed", "Find a place to stay", `Tap the <b>Stays</b> tab (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
     flow.innerHTML = `
@@ -688,7 +689,7 @@
       <div class="pv">
         ${scope === "all" ? `
         <section class="pv-cover">
-          <p class="pv-brand"><span class="pv-logo"></span>London Trip Planner</p>
+          <p class="pv-brand"><span class="pv-logo">LT</span>London Trip Planner</p>
           <h1>${esc(planName())}</h1>
           <p class="pv-summary">${esc(tripSummary(a))}</p>
           <p class="pv-themes">${a.themes.map((t) => esc(THEMES[t].label)).join(" · ")}</p>
@@ -1167,10 +1168,20 @@
   $("#homeBtn").onclick = (e) => {
     if (ARTIFACT || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { if (ARTIFACT) { e.preventDefault(); if (watchId !== null) stopLocate(); renderHome(); } return; }
   };
-  $("#savedBtn").onclick = openSheet;
-  $("#staysBtn").onclick = () => { if (watchId !== null) stopLocate(); window.LTGStays && window.LTGStays.start(); };
-  $("#helpBtn").onclick = renderGuide;
-  $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+  // main navigation: bottom tab bar on phones, top bar on wider screens
+  function updateNav() {
+    const current = { home: "plan", wizard: "plan", results: "plan", guide: "guide", "stays-wizard": "stays", stays: "stays" }[S.screen];
+    $$("#mainNav [data-nav]").forEach((b) => { if (b.dataset.nav === current) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $("#headShare").hidden = S.screen !== "results";
+  }
+  const NAV = {
+    plan: () => renderHome(),
+    stays: () => window.LTGStays && window.LTGStays.resume(),
+    saved: () => openSheet(),
+    guide: () => renderGuide(),
+  };
+  $$("#mainNav [data-nav]").forEach((b) => b.onclick = () => { if (watchId !== null && b.dataset.nav !== "saved") stopLocate(); NAV[b.dataset.nav](); });
+  $("#headShare").onclick = () => openShare();
   updateSavedCount();
 
   const setOnline = () => { $("#offlineBar").hidden = navigator.onLine; };

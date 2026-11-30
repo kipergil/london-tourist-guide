@@ -403,5 +403,11 @@
   }
   $$("#staysSwitch button").forEach((b) => b.onclick = () => setView(b.dataset.view));
 
-  window.LTGStays = { start, match, SS };
+  // the Stays tab reopens the last results, or starts the wizard
+  function resume() {
+    if (SS.list && SS.data) { show("stays"); initMap(); setView("list"); renderPane(); }
+    else start();
+  }
+
+  window.LTGStays = { start, resume, match, SS };
 })();
