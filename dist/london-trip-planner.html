@@ -798,6 +798,15 @@ a { color: var(--accent); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 
+/* saved trips page */
+.page-head { display: flex; flex-direction: column; gap: 6px; }
+.page-head h1 { font-size: clamp(26px, 5vw, 34px); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-head .count { font-family: var(--font); font-size: 14px; min-width: 26px; height: 26px; }
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.empty-state h2 { font-size: 22px; }
+.es-ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.es-ic .ic { width: 24px; height: 24px; }
+
 /* wizard */
 .wizard { display: flex; flex-direction: column; gap: 16px; }
 .wiz-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0 0; }
@@ -1287,12 +1296,6 @@ button.pitem:hover { background: var(--surface); }
     <div class="sheet-head"><h2 id="shareTitle">Share this plan</h2>
       <button class="icon-btn" id="shareClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
     <div id="shareBody" class="share-body"></div>
-  </dialog>
-
-  <dialog id="savedSheet" class="dialog sheet" aria-labelledby="sheetTitle">
-    <div class="sheet-head"><h2 id="sheetTitle">Saved trips</h2>
-      <button class="icon-btn" id="sheetClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div id="sheetBody"></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2218,11 +2221,11 @@ const Engine = (() => {
     const s = parseDate(a.start), e = new Date(s); e.setDate(e.getDate() + Number(a.days) - 1);
     return `${fmtDate(s, { day: "numeric", month: "short" })} – ${fmtDate(e, { day: "numeric", month: "short" })} · ${plural(Number(a.days), "day")} · ${optLabel("pace", a.pace)} pace`;
   }
-  function tripCard(t) {
+  function tripCard(t, withDate = false) {
     return `<li class="trip" data-id="${t.id}">
       <button class="trip-open" data-open="${t.id}">
         <span class="trip-name">${esc(t.name)}</span>
-        <span class="trip-meta">${esc(tripSummary(t.answers))}</span>
+        <span class="trip-meta">${esc(tripSummary(t.answers))}${withDate && t.savedAt ? ` · saved ${fmtDate(new Date(t.savedAt), { day: "numeric", month: "short" })}` : ""}</span>
         <span class="tags">${t.answers.themes.map((x) => `<span class="tag">${esc(THEMES[x].label)}</span>`).join("")}</span>
       </button>
       <button class="icon-btn danger" data-del="${t.id}" aria-label="Delete ${esc(t.name)}" title="Delete">${icon("trash")}</button>
@@ -2232,7 +2235,7 @@ const Engine = (() => {
     $$("[data-open]", root).forEach((b) => b.onclick = () => {
       const t = trips().find((x) => x.id === b.dataset.open);
       if (!t) return;
-      S.answers = { ...DEFAULTS, ...t.answers }; S.tripId = t.id; closeSheet(); openResults();
+      S.answers = { ...DEFAULTS, ...t.answers }; S.tripId = t.id; openResults();
     });
     $$("[data-del]", root).forEach((b) => b.onclick = () => {
       if (b.dataset.armed) {
@@ -2240,7 +2243,7 @@ const Engine = (() => {
         if (S.tripId === b.dataset.del) S.tripId = null;
         toast("Trip deleted");
         updateSavedCount();
-        if (S.screen === "home") renderHome(); else renderSavedSheet();
+        if (S.screen === "saved") renderSaved(); else renderHome();
         if (S.screen === "results") renderHeaderActions();
       } else {
         b.dataset.armed = "1"; b.classList.add("armed"); b.innerHTML = "Delete?";
@@ -2780,17 +2783,31 @@ const Engine = (() => {
   });
   $("#saveCancel").onclick = () => $("#saveDialog").close();
 
-  // ── saved trips sheet (from the app bar)
-  function renderSavedSheet() {
-    const list = trips();
-    $("#sheetBody").innerHTML = list.length
-      ? `<ul class="trip-list">${list.map(tripCard).join("")}</ul>`
-      : `<p class="hint">No saved trips yet. Build a plan and press <b>Save this plan</b>.</p>`;
-    bindTripList($("#sheetBody"));
+  // ── Saved trips page (the Saved tab)
+  function renderSaved() {
+    show("saved");
+    const list = [...trips()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    flow.innerHTML = `
+      <div class="flow-inner">
+        <header class="page-head">
+          <p class="eyebrow">Saved trips</p>
+          <h1>${list.length ? `Your saved plans <span class="count">${list.length}</span>` : "No saved plans yet"}</h1>
+          <p class="muted">Kept in this browser on this device. Open a plan to see it on the map, share it or print it.</p>
+        </header>
+        ${list.length ? `
+          <ul class="trip-list">${list.map((t) => tripCard(t, true)).join("")}</ul>
+          <div class="row-actions"><button class="btn" id="savedNew">${icon("plus")}Start a new plan</button></div>` : `
+          <section class="card empty-state">
+            <span class="es-ic">${icon("bookmark")}</span>
+            <h2>Save a plan to find it here</h2>
+            <p class="muted">Build a plan, then tap <b>Save this plan</b>. Save a few with different answers to compare them side by side.</p>
+            <button class="btn primary lg" id="savedNew">${icon("plus")}Start a new plan</button>
+          </section>`}
+        ${kofiBox()}
+      </div>`;
+    $("#savedNew").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    bindTripList(flow);
   }
-  function openSheet() { renderSavedSheet(); const d = $("#savedSheet"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
-  function closeSheet() { const d = $("#savedSheet"); if (d.open) d.close(); }
-  $("#sheetClose").onclick = closeSheet;
   function updateSavedCount() { const n = trips().length; const c = $("#savedCount"); c.textContent = n; c.hidden = !n; }
 
   // ── Day by day
@@ -3203,17 +3220,17 @@ const Engine = (() => {
   };
   // main navigation: bottom tab bar on phones, top bar on wider screens
   function updateNav() {
-    const current = { home: "plan", wizard: "plan", results: "plan", guide: "guide", "stays-wizard": "stays", stays: "stays" }[S.screen];
+    const current = { home: "plan", wizard: "plan", results: "plan", saved: "saved", guide: "guide", "stays-wizard": "stays", stays: "stays" }[S.screen];
     $$("#mainNav [data-nav]").forEach((b) => { if (b.dataset.nav === current) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("#headShare").hidden = S.screen !== "results";
   }
   const NAV = {
     plan: () => renderHome(),
     stays: () => window.LTGStays && window.LTGStays.resume(),
-    saved: () => openSheet(),
+    saved: () => renderSaved(),
     guide: () => renderGuide(),
   };
-  $$("#mainNav [data-nav]").forEach((b) => b.onclick = () => { if (watchId !== null && b.dataset.nav !== "saved") stopLocate(); NAV[b.dataset.nav](); });
+  $$("#mainNav [data-nav]").forEach((b) => b.onclick = () => { if (watchId !== null) stopLocate(); NAV[b.dataset.nav](); });
   $("#headShare").onclick = () => openShare();
   updateSavedCount();
 
