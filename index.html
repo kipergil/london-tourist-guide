@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="css/styles.css">
+  <!-- Umami analytics: page views only. Hash and query are excluded because shared plan links carry trip details there. -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="91beba35-13b6-47a6-be02-bf2f0a92226a" data-domains="london-tourist-guide.vercel.app" data-exclude-hash="true" data-exclude-search="true"></script>
 </head>
 <body>
   <header class="appbar">
@@ -97,12 +99,6 @@
     <div class="sheet-head"><h2 id="shareTitle">Share this plan</h2>
       <button class="icon-btn" id="shareClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
     <div id="shareBody" class="share-body"></div>
-  </dialog>
-
-  <dialog id="savedSheet" class="dialog sheet" aria-labelledby="sheetTitle">
-    <div class="sheet-head"><h2 id="sheetTitle">Saved trips</h2>
-      <button class="icon-btn" id="sheetClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div id="sheetBody"></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
