@@ -23,12 +23,16 @@ Tap the target button on the map and allow location when your browser asks.
 A blue dot follows you, and the bar at the top shows how far you are from the nearest stop of the day. Tap **Centre** to jump back to yourself, or **Stop** to turn it off.
 Your location stays on your device; it isn't sent anywhere.
 
-## 5. Save and compare plans
+## 5. Save, compare and share plans
 - Tap **Save this plan** and give it a name.
 - Tap **New plan** to try different answers.
 - Open any saved plan from **Saved** in the top bar, or from the home screen. Tap the bin icon twice to delete one.
 
 Plans are stored in this browser on this device. Clearing your browser data removes them, and they don't sync between devices.
+
+**Share with friends:** tap **Share** on your plan. You can use your phone's share menu, copy the link, send it on WhatsApp or by email, or copy the whole plan as text. Your friends see the same days, stops and map, and can tap **Save this plan** to keep their own copy. The link only contains your answers (dates, interests and so on), never your saved plans or location.
+
+**Print it:** tap **Print** on your plan. Choose the whole trip (with a cover page and day overview) or just the selected day, whether each day starts on a new page, and whether to include tips. Each day prints as a checklist with times, a small sketch map of the stops and a QR code you can scan for the walking route. Pick **Save as PDF** in the print window to keep a copy on your phone.
 
 ## 6. Use it without internet
 1. Open the app once while you're online. It then keeps working offline.
