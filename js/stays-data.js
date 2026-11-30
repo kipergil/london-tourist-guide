@@ -1,0 +1,45 @@
+/* Places to stay — curated neighbourhoods for Airbnb-style rentals, and travel hubs.
+ * The hotel/aparthotel pool itself is data/stays.json, refreshed monthly.
+ * price: 1 = good value, 2 = mid, 3 = pricier (relative to London rentals). */
+const STAY_AREAS = [
+  { id: "islington", name: "Islington & Angel", zone: 1, station: "Angel", lat: 51.5322, lng: -0.1058, price: 3, good: ["couple", "solo"], q: "Islington, London",
+    vibe: "Georgian squares and Upper Street's restaurants, 10 minutes from King's Cross." },
+  { id: "clerkenwell", name: "Clerkenwell & Farringdon", zone: 1, station: "Farringdon", lat: 51.5203, lng: -0.1053, price: 3, good: ["couple", "solo", "friends"], q: "Clerkenwell, London",
+    vibe: "Very central and quieter at weekends, with the Elizabeth line to Heathrow." },
+  { id: "bayswater", name: "Bayswater & Paddington", zone: 1, station: "Bayswater", lat: 51.5121, lng: -0.1879, price: 2, good: ["family", "couple"], q: "Bayswater, London",
+    vibe: "Hyde Park on the doorstep and the Heathrow Express from Paddington." },
+  { id: "earlscourt", name: "Earl's Court", zone: 1, station: "Earl's Court", lat: 51.4920, lng: -0.1934, price: 2, good: ["family", "couple", "solo"], q: "Earl's Court, London",
+    vibe: "Two Tube lines to the museums and straight to Heathrow on the Piccadilly line." },
+  { id: "shoreditch", name: "Shoreditch & Hoxton", zone: 1, station: "Hoxton", lat: 51.5315, lng: -0.0757, price: 3, good: ["friends", "solo", "couple"], q: "Shoreditch, London",
+    vibe: "Street art, markets and nightlife; lively until late." },
+  { id: "bermondsey", name: "Bermondsey", zone: 2, station: "Bermondsey", lat: 51.4979, lng: -0.0637, price: 2, good: ["couple", "friends"], q: "Bermondsey, London",
+    vibe: "Warehouse flats near Borough Market and Tower Bridge, on the Jubilee line." },
+  { id: "camden", name: "Camden & Kentish Town", zone: 2, station: "Kentish Town", lat: 51.5507, lng: -0.1403, price: 2, good: ["friends", "solo", "couple"], q: "Kentish Town, London",
+    vibe: "Markets, live music and the canal, with the Northern line into town." },
+  { id: "hammersmith", name: "Hammersmith", zone: 2, station: "Hammersmith", lat: 51.4936, lng: -0.2251, price: 2, good: ["family", "couple"], q: "Hammersmith, London",
+    vibe: "Riverside pubs and four Tube lines, including a direct line to Heathrow." },
+  { id: "clapham", name: "Clapham", zone: 2, station: "Clapham Common", lat: 51.4618, lng: -0.1384, price: 2, good: ["friends", "couple"], q: "Clapham, London",
+    vibe: "Big green common, young and sociable, Northern line to the West End." },
+  { id: "brixton", name: "Brixton", zone: 2, station: "Brixton", lat: 51.4627, lng: -0.1145, price: 1, good: ["friends", "solo"], q: "Brixton, London",
+    vibe: "Food market, music venues and a fast Victoria line into the centre." },
+  { id: "canarywharf", name: "Canary Wharf & Limehouse", zone: 2, station: "Limehouse", lat: 51.5123, lng: -0.0397, price: 2, good: ["family", "couple", "solo"], q: "Limehouse, London",
+    vibe: "Modern flats by the water, quiet at weekends, Elizabeth and Jubilee lines." },
+  { id: "greenwich", name: "Greenwich", zone: 2, station: "Cutty Sark", lat: 51.4826, lng: -0.0096, price: 2, good: ["family", "couple"], q: "Greenwich, London",
+    vibe: "Village feel with the park, markets and river boats into town." },
+  { id: "stratford", name: "Stratford", zone: 2, station: "Stratford", lat: 51.5416, lng: -0.0034, price: 1, good: ["family", "friends", "solo"], q: "Stratford, London",
+    vibe: "Olympic Park and Westfield, with very fast links in every direction." },
+  { id: "walthamstow", name: "Walthamstow", zone: 3, station: "Walthamstow Central", lat: 51.5830, lng: -0.0199, price: 1, good: ["couple", "family", "solo"], q: "Walthamstow, London",
+    vibe: "A friendly village feel and the Victoria line straight to Oxford Circus." },
+  { id: "ealing", name: "Ealing", zone: 3, station: "Ealing Broadway", lat: 51.5150, lng: -0.3017, price: 1, good: ["family", "couple"], q: "Ealing, London",
+    vibe: "Leafy and calm, on the Elizabeth line to the centre and Heathrow." },
+  { id: "wimbledon", name: "Wimbledon", zone: 3, station: "Wimbledon", lat: 51.4214, lng: -0.2064, price: 2, good: ["family", "couple"], q: "Wimbledon, London",
+    vibe: "Leafy village and common, with fast trains to Waterloo." },
+];
+
+const STAY_HUBS = {
+  heathrow: { label: "Heathrow Airport", lat: 51.4713, lng: -0.4524, note: "Piccadilly and Elizabeth lines, Heathrow Express from Paddington" },
+  gatwick: { label: "Gatwick trains (Victoria / London Bridge)", lat: 51.4995, lng: -0.1153, points: [[51.4952, -0.1441], [51.5049, -0.0863]], note: "Gatwick Express from Victoria, Thameslink from London Bridge" },
+  stansted: { label: "Stansted Express (Liverpool Street)", lat: 51.5178, lng: -0.0823, note: "Stansted Express from Liverpool Street" },
+  stpancras: { label: "Eurostar & Luton (St Pancras)", lat: 51.5308, lng: -0.1238, note: "Eurostar and Thameslink to Luton from St Pancras" },
+  city: { label: "London City Airport", lat: 51.5033, lng: 0.0495, note: "DLR to London City Airport" },
+};

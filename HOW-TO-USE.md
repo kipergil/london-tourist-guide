@@ -43,7 +43,15 @@ Plans are stored in this browser on this device. Clearing your browser data remo
 
 Map areas you've already looked at are kept too. Directions links need internet.
 
-## 7. Explore more
+## 7. Find a place to stay
+Tap **Stays** in the top bar, or **Find a stay** on the home screen. This is separate from your trip plans.
+1. Answer a few questions: check-in date and nights, who's staying, type of place, budget per night, which zones, any airport or station you need to be near, and any must-haves.
+2. You get a shortlist of good-value hotels and aparthotels in zones 1–6, best matches first, each with its zone, nearest station, typical price and features. Tap **Check prices** for live prices on your dates, or **Official site**.
+3. The **Airbnb areas** tab suggests good neighbourhoods and opens Airbnb with your dates, guests and price cap filled in.
+
+The list leaves out luxury hotels and unreliable cheap ones, and it's refreshed every month. Prices shown are typical ranges, so always check the live price before booking.
+
+## 8. Explore more
 - **Explore** lists every place, best matches first, with filters by type (including day trips).
 - **Walks** has classic walking routes.
 - **Events** shows what's on during your dates.

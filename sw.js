@@ -1,7 +1,7 @@
 /* London Trip Planner — service worker.
  * App files are precached so the app opens offline. Map tiles, map fonts and
  * web fonts are cached as they're used (and by "Save map offline"). */
-const VERSION = "v7-2026-11-30";
+const VERSION = "v9-2026-11-30";
 const APP_CACHE = `ltg-app-${VERSION}`;
 const MAP_CACHE = "ltg-map-v1";     // kept across app updates
 const FONT_CACHE = "ltg-fonts-v1";
@@ -9,7 +9,7 @@ const FONT_CACHE = "ltg-fonts-v1";
 const APP_FILES = [
   "./", "index.html", "manifest.webmanifest",
   "css/styles.css",
-  "js/data.js", "js/basemap.js", "js/engine.js", "js/app.js",
+  "js/data.js", "js/basemap.js", "js/engine.js", "js/app.js", "js/stays-data.js", "js/stays.js", "data/stays.json",
   "vendor/leaflet.js", "vendor/leaflet.css",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/leaflet-maplibre-gl.js", "vendor/qrcode.js",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",

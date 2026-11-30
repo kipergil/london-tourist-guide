@@ -55,6 +55,7 @@
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+    bed: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -118,9 +119,11 @@
     if (screen !== "results") clearPrint();
     if (screen === "guide") S.lastScreen = S.screen;
     S.screen = screen;
-    flow.hidden = screen === "results";
+    flow.hidden = screen === "results" || screen === "stays";
     results.hidden = screen !== "results";
     $("#mobileSwitch").hidden = screen !== "results";
+    $("#staysView").hidden = screen !== "stays";
+    $("#staysSwitch").hidden = screen !== "stays";
     document.body.dataset.screen = screen;
     window.scrollTo(0, 0);
   }
@@ -156,6 +159,11 @@
             <li><b>${DAY_TRIPS.length}</b> day trips</li>
           </ul>
         </section>
+        <section class="card stays-promo">
+          <div class="sp-ic">${icon("bed")}</div>
+          <div class="sp-text"><h2>Find a place to stay</h2><p class="muted">Good-value hotels, aparthotels and Airbnb neighbourhoods in zones 1–6, matched to your budget and dates.</p></div>
+          <button class="btn" id="staysStart">Find a stay${icon("next")}</button>
+        </section>
         ${list.length ? `
         <section class="saved">
           <h2>Saved trips <span class="count">${list.length}</span></h2>
@@ -166,6 +174,7 @@
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
     $("#guideLink").onclick = renderGuide;
+    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.start();
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -217,13 +226,14 @@
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
       ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Tap <b>New plan</b> to try different answers, and open any saved plan from <b>Saved</b>. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
+      ["bed", "Find a place to stay", `Tap <b>Stays</b> in the top bar (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
     flow.innerHTML = `
       <div class="flow-inner">
         <section class="card guide">
           <p class="eyebrow">How to use</p>
-          <h1>Your London plan in seven steps</h1>
+          <h1>Your London plan in eight steps</h1>
           <ol class="guide-steps">${steps.map(([ic, t, b], i) => `
             <li><span class="g-ic">${icon(ic)}</span><div><h2><span class="g-num">${i + 1}.</span> ${t}</h2><p>${b}</p></div></li>`).join("")}
           </ol>
@@ -386,7 +396,11 @@
   ];
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  function showLoader(nDays) {
+  function showLoader(arg) {
+    const o = typeof arg === "number"
+      ? { count: arg, unit: "day", verb: "Planned", title: "Building your London plan", lines: LOADING_LINES, done: "Your plan is ready" }
+      : arg;
+    const nDays = o.count;
     const total = 2350 + Math.random() * 2000;                  // + 0.65 s finish = 3–5 seconds on screen
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // uneven progress: random pauses and bursts, ending exactly at 100%
@@ -414,7 +428,7 @@
     el.innerHTML = `
       <div class="loader-card">
         <div class="medallion"><svg class="l-icon" viewBox="0 0 64 64" aria-hidden="true"></svg></div>
-        <h2>Building your London plan</h2>
+        <h2>${esc(o.title)}</h2>
         <p class="l-line"><span></span></p>
         <div class="l-bar" aria-hidden="true"><i></i></div>
         <p class="l-meta"><span class="l-days"></span><span class="l-pct">0%</span></p>
@@ -430,7 +444,7 @@
       svg.innerHTML = art; svg.setAttribute("aria-label", name);
       if (!reduce) { svg.classList.remove("pop"); void svg.offsetWidth; svg.classList.add("pop"); }
     };
-    let lines = shuffle(LOADING_LINES), li = 0;
+    let lines = shuffle(o.lines), li = 0;
     const nextLine = () => {
       line.textContent = lines[li++ % lines.length] + "…";
       if (!reduce) { line.classList.remove("in"); void line.offsetWidth; line.classList.add("in"); }
@@ -448,10 +462,10 @@
       const p = progressAt(f);
       bar.style.width = p.toFixed(1) + "%";
       pct.textContent = Math.floor(p) + "%";
-      daysEl.textContent = `Planned ${Math.min(nDays, Math.floor((p / 100) * nDays + 0.0001))} of ${plural(nDays, "day")}`;
+      daysEl.textContent = `${o.verb} ${Math.min(nDays, Math.floor((p / 100) * nDays + 0.0001))} of ${plural(nDays, o.unit)}`;
       if (f < 1) { requestAnimationFrame(tick); return; }
       clearTimeout(iconTimer); clearTimeout(lineTimer);
-      line.textContent = "Your plan is ready";
+      line.textContent = o.done;
       setTimeout(() => {
         el.classList.add("out");
         setTimeout(() => { el.remove(); document.body.classList.remove("loading"); if (map) map.invalidateSize(); }, reduce ? 0 : 350);
@@ -943,27 +957,31 @@
 
   function setBase() {
     if (base) { map.removeLayer(base); base = null; }
-    if (ARTIFACT) { drawSchematic(); return; }
+    base = addBaseLayer(map);
+  }
+  // street map for any Leaflet map (the simplified drawing inside the claude.ai viewer)
+  function addBaseLayer(m) {
+    if (ARTIFACT) { drawSchematic(m); return null; }
     if (hasGL && L.maplibreGL) {
-      base = L.maplibreGL({ style: styleUrl(), attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+      const layer = L.maplibreGL({ style: styleUrl(), attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
       // keep rail and Tube stations, drop the dense bus-stop icons
-      const gl = base.getMaplibreMap();
+      const gl = layer.getMaplibreMap();
       gl.on("load", () => { if (gl.getLayer("poi_transit")) gl.setFilter("poi_transit", ["match", ["get", "class"], ["rail"], true, false]); });
-    } else {
-      base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      return layer;
     }
+    return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
   }
 
   // schematic base (artifact viewer blocks external map tiles)
-  let schematicDrawn = false;
-  function drawSchematic() {
-    if (schematicDrawn || typeof BASEMAP === "undefined") return;
-    schematicDrawn = true;
-    map.getContainer().classList.add("schematic");
-    Object.entries(BASEMAP.parks).forEach(([name, ring]) => L.polygon(ring, { className: "bm-park", weight: 0 }).bindTooltip(name, { sticky: true }).addTo(map));
-    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(map);
-    const w = () => { const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** map.getZoom(); river.setStyle({ weight: Math.max(3, 220 / mpp) }); map.getContainer().classList.toggle("z-low", map.getZoom() < 13); };
-    map.on("zoomend", w); w();
+  function drawSchematic(m = map) {
+    if (m._ltgSchematic || typeof BASEMAP === "undefined") return;
+    m._ltgSchematic = true;
+    m.getContainer().classList.add("schematic");
+    Object.entries(BASEMAP.parks).forEach(([name, ring]) => L.polygon(ring, { className: "bm-park", weight: 0 }).bindTooltip(name, { sticky: true }).addTo(m));
+    const river = L.polyline(BASEMAP.thames, { className: "bm-water", interactive: false, lineJoin: "round", lineCap: "round" }).addTo(m);
+    const w = () => { const mpp = 156543.03 * Math.cos(51.5 * Math.PI / 180) / 2 ** m.getZoom(); river.setStyle({ weight: Math.max(3, 220 / mpp) }); m.getContainer().classList.toggle("z-low", m.getZoom() < 13); };
+    m.on("zoomend", w); w();
+    if (m !== map) { m.attributionControl.addAttribution("Simplified map · use Directions for street detail"); return; }
     Object.entries(CLUSTERS).forEach(([k, c]) => {
       const ps = PLACES.filter((p) => p.area === k);
       const lat = ps.reduce((s, p) => s + p.lat, 0) / ps.length, lng = ps.reduce((s, p) => s + p.lng, 0) / ps.length;
@@ -1150,6 +1168,7 @@
     if (ARTIFACT || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { if (ARTIFACT) { e.preventDefault(); if (watchId !== null) stopLocate(); renderHome(); } return; }
   };
   $("#savedBtn").onclick = openSheet;
+  $("#staysBtn").onclick = () => { if (watchId !== null) stopLocate(); window.LTGStays && window.LTGStays.start(); };
   $("#helpBtn").onclick = renderGuide;
   $("#newBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
   updateSavedCount();
@@ -1162,6 +1181,9 @@
   }
 
   window.__ltg = { S, buildPlan, renderHome, openResults };
+  // shared helpers for the separate Stays module (js/stays.js)
+  window.LTG = { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer, renderHome,
+    stopLocate: () => { if (watchId !== null) stopLocate(); }, screen: () => S.screen };
   const shared = ARTIFACT ? null : readSharedLink();
   if (shared) {
     S.answers = shared.answers; S.tripId = null; S.sharedName = shared.name;
