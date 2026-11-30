@@ -22,15 +22,16 @@
 <body>
   <header class="appbar">
     <a class="brand" id="homeBtn" href="./" aria-label="London Trip Planner, home page">
-      <span class="logo" aria-hidden="true"></span><span class="brand-text">London Trip Planner</span>
+      <span class="logo" aria-hidden="true">LT</span><span class="brand-text">London Trip Planner</span>
     </a>
-    <div class="appbar-actions">
-      <button class="icon-btn" id="helpBtn" aria-label="How to use" title="How to use"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
-      <button class="btn ghost" id="staysBtn" aria-label="Places to stay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg><span class="hide-xs">Stays</span></button>
-      <button class="btn ghost" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="hide-xs">Saved</span><span class="count" id="savedCount" hidden>0</span></button>
-      <button class="btn primary" id="newBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="hide-xs"> plan</span></span></button>
-    </div>
+    <button class="icon-btn appbar-action" id="headShare" aria-label="Share this plan" title="Share this plan" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg></button>
   </header>
+  <nav class="tabbar" id="mainNav" aria-label="Main">
+    <button class="tab-item" data-nav="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Plan</span></button>
+    <button class="tab-item" data-nav="stays"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg><span>Stays</span></button>
+    <button class="tab-item" data-nav="saved"><span class="tab-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="count" id="savedCount" hidden>0</span></span><span>Saved</span></button>
+    <button class="tab-item" data-nav="guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Guide</span></button>
+  </nav>
   <div class="offline-bar" id="offlineBar" hidden>You're offline. Saved trips and saved maps still work.</div>
 
   <main id="main">
@@ -53,12 +54,12 @@
     </section>
   </main>
 
-  <nav class="mobile-switch" id="mobileSwitch" hidden aria-label="Switch view">
-    <button data-view="list" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Plan</button>
+  <nav class="mobile-switch" id="mobileSwitch" hidden aria-label="List or map">
+    <button data-view="list" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>List</button>
     <button data-view="map" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
   </nav>
 
-  <nav class="mobile-switch" id="staysSwitch" hidden aria-label="Switch view">
+  <nav class="mobile-switch" id="staysSwitch" hidden aria-label="List or map">
     <button data-view="list" class="on" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>List</button>
     <button data-view="map" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
   </nav>

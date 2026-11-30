@@ -11,11 +11,11 @@ Answer 9 quick questions in a step-by-step wizard and get:
 - **Events**: seasonal events during your dates.
 - **Long stays**: from 7 days, day trips out of London (Windsor, Hampton Court, Oxford, Cambridge, Bath, Brighton, Canterbury, Stonehenge) are spread through the stay. From 12 days there's a free day each week, and once every place has been seen, the remaining days become free days with ideas.
 
-New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app under the **?** button.
+New here? Read the **[how-to-use guide](HOW-TO-USE.md)**. It's also in the app under the **Guide** tab.
 
 ### Places to stay (separate module)
 
-A second wizard (**Stays** in the top bar) finds good-value accommodation in **zones 1–6**:
+A second wizard (the **Stays** tab) finds good-value accommodation in **zones 1–6**:
 
 - Asks about dates, guests, type of place (hotel, aparthotel, hostel private room, pub with rooms, Airbnb), budget per night (up to £100 / £150 / £200), area (zone 1, zones 1–2, zones 2–3, zones 1–6), a nearby airport or station, and must-haves (breakfast, kitchen, family rooms, step-free, close to a station).
 - Shows a ranked shortlist (10 at a time, at most 3 of one brand) with zone, nearest station and walk time, typical price range, features, and links to check live prices and the official site. Results are on their own map.
@@ -30,7 +30,7 @@ A second wizard (**Stays** in the top bar) finds good-value accommodation in **z
 - **Detailed map**: [OpenFreeMap](https://openfreemap.org) vector maps with roads, parks, the Thames and stations. The layers button switches between *detailed* and *simple*, and dark mode gets a dark map.
 - **Your location on demand**: the target button shows and follows your position, with the distance to the nearest stop of the selected day.
 - **Works offline**: a service worker caches the app. **Save map offline** downloads the map around your plan, and every map area you view is cached too.
-- **Installable** (PWA) and phone-first: on phones the plan and the map are two full-screen views with a Plan/Map switch.
+- **Installable** (PWA) and phone-first: on phones a bottom tab bar (Plan, Stays, Saved, Guide) moves between sections, and plans show as full-screen List and Map views.
 
 ## Run it
 

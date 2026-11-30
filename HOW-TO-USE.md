@@ -1,6 +1,6 @@
 # How to use London Trip Planner
 
-Open **https://london-tourist-guide.vercel.app** on your phone or computer. The same guide is in the app under the **?** button.
+Open **https://london-tourist-guide.vercel.app** on your phone or computer. The same guide is in the app under the **Guide** tab.
 
 ## 1. Plan your trip
 Tap **Start a new plan** and answer nine short questions:
@@ -14,7 +14,7 @@ Check your answers on the last screen, then tap **Build my plan**.
 - Stays of a week or more include **day trips** out of London (with train times) and, from 12 days, a **free day** each week with ideas.
 
 ## 3. Use the map
-- On a phone, switch between **Plan** and **Map** at the bottom of the screen.
+- On a phone, switch between **List** and **Map** just under the title. The tabs at the bottom (**Plan**, **Stays**, **Saved**, **Guide**) take you between the main sections.
 - Numbered pins follow the day's order; the line shows the route.
 - The layers button switches between a **detailed** and a **simple** map. **Key** explains the pin colours.
 
@@ -25,8 +25,8 @@ Your location stays on your device; it isn't sent anywhere.
 
 ## 5. Save, compare and share plans
 - Tap **Save this plan** and give it a name.
-- Tap **New plan** to try different answers.
-- Open any saved plan from **Saved** in the top bar, or from the home screen. Tap the bin icon twice to delete one.
+- Go to the **Plan** tab and tap **Start a new plan** to try different answers.
+- Open any saved plan from the **Saved** tab, or from the home screen. Tap the bin icon twice to delete one.
 
 Plans are stored in this browser on this device. Clearing your browser data removes them, and they don't sync between devices.
 
@@ -44,7 +44,7 @@ Plans are stored in this browser on this device. Clearing your browser data remo
 Map areas you've already looked at are kept too. Directions links need internet.
 
 ## 7. Find a place to stay
-Tap **Stays** in the top bar, or **Find a stay** on the home screen. This is separate from your trip plans.
+Tap the **Stays** tab, or **Find a stay** on the home screen. This is separate from your trip plans.
 1. Answer a few questions: check-in date and nights, who's staying, type of place, budget per night, which zones, any airport or station you need to be near, and any must-haves.
 2. You get a shortlist of good-value hotels and aparthotels in zones 1–6, best matches first, each with its zone, nearest station, typical price and features. Tap **Check prices** for live prices on your dates, or **Official site**.
 3. The **Airbnb areas** tab suggests good neighbourhoods and opens Airbnb with your dates, guests and price cap filled in.
