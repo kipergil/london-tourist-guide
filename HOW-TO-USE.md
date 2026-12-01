@@ -49,6 +49,8 @@ Tap the **Stays** tab, or **Find a stay** on the home screen. This is separate f
 2. You get a shortlist of good-value hotels and aparthotels in zones 1–6, best matches first, each with its zone, nearest station, typical price and features. Tap **Check prices** for live prices on your dates, or **Official site**.
 3. The **Airbnb areas** tab suggests good neighbourhoods and opens Airbnb with your dates, guests and price cap filled in.
 
+4. Tap **Save this search** to keep it. It appears in the **Saved** tab under "Stay searches", next to your trip plans. Tap **Share** to send it by link, WhatsApp or email, or copy your top picks as text. Friends see the same shortlist for the same dates and can save their own copy.
+
 The list leaves out luxury hotels and unreliable cheap ones, and it's refreshed every month. Prices shown are typical ranges, so always check the live price before booking.
 
 ## 8. Explore more

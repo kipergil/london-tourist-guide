@@ -3,8 +3,10 @@
  * monthly-refreshed pool (data/stays.json) and suggests Airbnb neighbourhoods. */
 (() => {
   "use strict";
-  const { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer } = window.LTG;
+  const { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer,
+    askName, openShareDialog, updateSavedCount, SITE } = window.LTG;
   const KEY = "ltg-stays-v1";
+  const SAVED_KEY = "ltg-stays-saved-v1";
   const CENTRE = { lat: 51.5074, lng: -0.1278 };
   const TYPE_LABEL = { hotel: "Hotel", aparthotel: "Aparthotel", hostel: "Hostel (private rooms)", inn: "Pub with rooms" };
   const TYPE_COLOR = { hotel: "#14284b", aparthotel: "#0f766e", hostel: "#d07a00", inn: "#7445b8" };
@@ -30,7 +32,8 @@
   const DEFAULTS = { checkin: todayISO(), nights: 4, guests: "couple", type: "any", budget: 150, area: "inner", hub: "none", needs: [] };
   const NEED_LABEL = { breakfast: "breakfast included", kitchen: "a kitchen", family: "family rooms", access: "step-free access", near: "under 5 min to a station" };
 
-  const SS = { step: 0, answers: { ...DEFAULTS, ...store.get(KEY, {}) }, data: null, tab: "stays", sort: "best", showAll: false, view: "list", relaxed: [] };
+  const SS = { step: 0, answers: { ...DEFAULTS, ...store.get(KEY, {}) }, data: null, tab: "stays", sort: "best", showAll: false, view: "list", relaxed: [],
+    savedId: null, shared: false, sharedName: "" };
   if (!SS.answers.checkin || SS.answers.checkin < todayISO()) SS.answers.checkin = todayISO();
   const flow = $("#flow"), pane = $("#staysPane");
 
@@ -150,6 +153,81 @@
       .sort((p, q) => q.score - p.score);
   }
 
+  // ═════════════ SAVED SEARCHES & SHARING ═════════════
+  const savedAll = () => store.get(SAVED_KEY, []);
+  const setSavedAll = (v) => store.set(SAVED_KEY, v);
+  const currentSaved = () => savedAll().find((x) => x.id === SS.savedId) || null;
+  const autoName = (a) => `Stay from ${fmtDate(parseDate(a.checkin), { day: "numeric", month: "short" })} · ${plural(Number(a.nights), "night")}`;
+  const stayName = () => { const c = currentSaved(); return c ? c.name : SS.shared && SS.sharedName ? SS.sharedName : autoName(SS.answers); };
+  const summary = (a) => {
+    const [zMin, zMax] = zoneRange(a.area);
+    return `${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { day: "numeric", month: "short" })} · ${answerText("guests", a)} · up to £${a.budget} · zone${zMin === zMax ? ` ${zMin}` : `s ${zMin}–${zMax}`}`;
+  };
+  function savedList() {
+    return savedAll().sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0)).map((x) => ({ id: x.id, name: x.name, savedAt: x.savedAt, summary: summary({ ...DEFAULTS, ...x.answers }) }));
+  }
+  function deleteSaved(id) { setSavedAll(savedAll().filter((x) => x.id !== id)); if (SS.savedId === id) SS.savedId = null; }
+  async function openSaved(id) {
+    const x = savedAll().find((y) => y.id === id);
+    if (!x) return;
+    try { await loadData(); } catch (e) { toast("Couldn't load the list of places. Check your connection and try again."); return; }
+    SS.answers = { ...DEFAULTS, ...x.answers }; SS.savedId = id;
+    openResults();
+  }
+  function saveSearch() {
+    const c = currentSaved();
+    if (c) {
+      setSavedAll(savedAll().map((x) => x.id === c.id ? { ...x, answers: { ...SS.answers }, savedAt: Date.now() } : x));
+      toast("Changes saved"); renderPane(); updateSavedCount(); return;
+    }
+    askName("Save this stay search", stayName(), (typed) => {
+      const name = typed || autoName(SS.answers);
+      const id = "s" + Date.now().toString(36);
+      if (!setSavedAll([{ id, name, answers: { ...SS.answers }, savedAt: Date.now() }, ...savedAll()])) { toast("Couldn't save: this browser is blocking storage."); return; }
+      SS.savedId = id; SS.shared = false;
+      toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    });
+  }
+
+  // a share link carries only the answers; the shortlist is rebuilt from them
+  const SHARE_KEYS = { checkin: "ci", nights: "n", guests: "g", type: "ty", budget: "b", area: "a", hub: "h", needs: "nd" };
+  function shareUrl() {
+    const a = SS.answers, q = new URLSearchParams();
+    Object.entries(SHARE_KEYS).forEach(([k, sh]) => q.set(sh, k === "needs" ? a.needs.join(",") : String(a[k])));
+    const name = stayName();
+    if (name !== autoName(a)) q.set("nm", name.slice(0, 60));
+    const base = ARTIFACT || !location.protocol.startsWith("http") ? SITE : location.origin + location.pathname;
+    return `${base}#stay&${q.toString()}`;
+  }
+  function readSharedLink() {
+    if (!location.hash.startsWith("#stay&")) return null;
+    const q = new URLSearchParams(location.hash.slice(6));
+    const a = { ...DEFAULTS };
+    const ok = (key, v) => QUESTIONS.find((x) => x.key === key).options.some((o) => String(o.v) === v);
+    const ci = q.get("ci");
+    if (ci && /^\d{4}-\d{2}-\d{2}$/.test(ci) && !isNaN(parseDate(ci))) a.checkin = ci < todayISO() ? todayISO() : ci;
+    const n = Number(q.get("n")); if (n >= 1 && n <= 30) a.nights = Math.round(n);
+    ["guests", "type", "area", "hub"].forEach((k) => { const v = q.get(SHARE_KEYS[k]); if (v && ok(k, v)) a[k] = v; });
+    const b = Number(q.get("b")); if ([100, 150, 200].includes(b)) a.budget = b;
+    const allowed = QUESTIONS.find((x) => x.key === "needs").options.map((o) => o.v);
+    a.needs = (q.get("nd") || "").split(",").filter((x) => allowed.includes(x));
+    return { answers: a, name: (q.get("nm") || "").trim().slice(0, 60) };
+  }
+  function shareText() {
+    const a = SS.answers;
+    const top = sorted(SS.list).slice(0, 5).map((x, i) => `${i + 1}. ${x.s.name} – zone ${x.s.zone}, ${x.s.walk} min walk to ${x.s.station}, typically ${priceText(x.b)} a night`);
+    const areas = SS.areas.slice(0, 3).map((x) => x.name).join(", ");
+    return [`${stayName()} (${summary(a)})`, "", top.length ? "Top picks:" : "No hotels matched; try the Airbnb areas.", ...top, "", `Airbnb areas to search: ${areas}`, "", `See them all on the map: ${shareUrl()}`].join("\n");
+  }
+  function openShare() {
+    openShareDialog({
+      title: "Share this stay search", url: shareUrl(), short: `Places to stay in London: ${stayName()}. Have a look:`,
+      subject: `London places to stay: ${stayName()}`, text: shareText(),
+      note: "Friends see the same shortlist and Airbnb areas for these dates, and can save their own copy. Your saved searches are never included.",
+      linkLabel: "Link to this search",
+    });
+  }
+
   // ═════════════ WIZARD ═════════════
   function start() {
     SS.step = 0;
@@ -257,10 +335,13 @@
     const p = party(a.guests);
     pane.innerHTML = `
       <header class="trip-head">
-        <p class="eyebrow">${icon("bed")} Places to stay</p>
-        <h1 class="trip-title">${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}</h1>
+        <p class="eyebrow">${icon("bed")} ${currentSaved() ? "Saved stay search" : SS.shared ? "Shared with you" : "Places to stay"}</p>
+        <h1 class="trip-title">${esc(currentSaved() || (SS.shared && SS.sharedName) ? stayName() : `${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}`)}</h1>
         <p class="trip-meta">${plural(p.adults, "adult")}${p.kids ? ` + ${p.kids === 1 ? "1 child" : `${p.kids} children`}` : ""} · up to £${a.budget} a night · zone${zMin === zMax ? ` ${zMin}` : `s ${zMin}–${zMax}`}${a.hub !== "none" ? ` · near ${esc(STAY_HUBS[a.hub].label)}` : ""}</p>
         <div class="row-actions">
+          ${(() => { const c = currentSaved(); const same = c && JSON.stringify(c.answers) === JSON.stringify(a);
+            return `<button class="btn ${same ? "" : "primary"}" id="sSave" ${same ? "disabled" : ""}>${icon(same ? "check" : "bookmark")}${same ? "Saved" : c ? "Save changes" : "Save this search"}</button>`; })()}
+          <button class="btn" id="sShare">${icon("share")}Share</button>
           <button class="btn" id="sEdit">${icon("edit")}Change answers</button>
           <button class="btn" id="sNew">${icon("plus")}New search</button>
         </div>
@@ -272,8 +353,10 @@
       <div id="sBody" class="tab-body"></div>
       <p class="disclaimer">Pool of ${d.stays.length} well-known, good-value places in zones 1–6, refreshed monthly (last update ${fmtDate(parseDate(d.updated), { day: "numeric", month: "long", year: "numeric" })}). Prices are typical ranges, not quotes: always check the live price. ${esc(d.attribution)}</p>
       ${kofiBox()}`;
+    $("#sSave").onclick = saveSearch;
+    $("#sShare").onclick = openShare;
     $("#sEdit").onclick = () => { SS.step = QUESTIONS.length; renderWizard(); };
-    $("#sNew").onclick = () => { SS.answers = { ...DEFAULTS, checkin: todayISO() }; start(); };
+    $("#sNew").onclick = startNew;
     $$("[data-stab]", pane).forEach((b) => b.onclick = () => { SS.tab = b.dataset.stab; renderPane(); });
     ({ stays: renderStays, airbnb: renderAreas, tips: renderTips })[SS.tab]();
   }
@@ -404,10 +487,24 @@
   $$("#staysSwitch button").forEach((b) => b.onclick = () => setView(b.dataset.view));
 
   // the Stays tab reopens the last results, or starts the wizard
+  function startNew() { SS.answers = { ...DEFAULTS, checkin: todayISO() }; SS.savedId = null; SS.shared = false; start(); }
+
   function resume() {
     if (SS.list && SS.data) { show("stays"); initMap(); setView("list"); renderPane(); }
     else start();
   }
 
-  window.LTGStays = { start, resume, match, SS };
+  window.LTGStays = { start, startNew, resume, match, SS, savedList, openSaved, deleteSaved };
+  updateSavedCount();
+
+  // open a shared stay link (#stay&…)
+  const shared = ARTIFACT ? null : readSharedLink();
+  if (shared) {
+    history.replaceState(null, "", location.pathname + location.search);
+    loadData().then(() => {
+      SS.answers = shared.answers; SS.savedId = null; SS.shared = true; SS.sharedName = shared.name;
+      openResults();
+      toast("A friend shared these places to stay with you. Save the search to keep it.");
+    }).catch(() => toast("Couldn't load the list of places. Check your connection and try again."));
+  }
 })();

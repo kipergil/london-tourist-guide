@@ -175,7 +175,7 @@
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
     $("#guideLink").onclick = renderGuide;
-    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.start();
+    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.startNew();
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -227,7 +227,7 @@
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
       ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Start another plan from the <b>Plan</b> tab to try different answers, and open any saved plan from the <b>Saved</b> tab. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
-      ["bed", "Find a place to stay", `Tap the <b>Stays</b> tab (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
+      ["bed", "Find a place to stay", `Tap the <b>Stays</b> tab (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices. Tap <b>Save this search</b> to keep it in the <b>Saved</b> tab, or <b>Share</b> to send the same shortlist to friends.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
     flow.innerHTML = `
@@ -584,27 +584,35 @@
   }
 
   function openShare() {
-    const url = shareUrl();
-    const short = `My London trip plan: ${planName()}. Have a look:`;
+    openShareDialog({
+      title: "Share this plan", url: shareUrl(), short: `My London trip plan: ${planName()}. Have a look:`,
+      subject: `London trip plan: ${planName()}`, text: shareSummary(),
+      note: "Friends see the same plan and map, and can save their own copy. Saved plans and your location are never included.",
+      linkLabel: "Link to this plan",
+    });
+  }
+  // the share dialog, used by trip plans and stay searches
+  function openShareDialog({ title, url, short, subject, text, note, linkLabel }) {
     const canNative = !!navigator.share && !ARTIFACT;
+    $("#shareTitle").textContent = title;
     $("#shareBody").innerHTML = `
-      <p class="muted small">Friends see the same plan and map, and can save their own copy. Saved plans and your location are never included.</p>
-      <label class="field"><span>Link to this plan</span><input id="shareLink" readonly value="${esc(url)}"></label>
+      <p class="muted small">${esc(note)}</p>
+      <label class="field"><span>${esc(linkLabel)}</span><input id="shareLink" readonly value="${esc(url)}"></label>
       <div class="share-grid">
         ${canNative ? `<button class="share-opt" id="shNative">${icon("share")}<span>Share…</span></button>` : ""}
         <button class="share-opt" id="shCopy">${icon("link")}<span>Copy link</span></button>
         <a class="share-opt" id="shWa" href="https://wa.me/?text=${encodeURIComponent(short + " " + url)}" target="_blank" rel="noopener">${icon("chat")}<span>WhatsApp</span></a>
-        <a class="share-opt" id="shMail" href="mailto:?subject=${encodeURIComponent("London trip plan: " + planName())}&body=${encodeURIComponent(shareSummary())}">${icon("mail")}<span>Email</span></a>
+        <a class="share-opt" id="shMail" href="mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}">${icon("mail")}<span>Email</span></a>
         <button class="share-opt" id="shText">${icon("copy")}<span>Copy as text</span></button>
       </div>`;
     const dlg = $("#shareDialog");
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     $("#shareLink").onclick = (e) => e.target.select();
     $("#shCopy").onclick = () => copyText(url, "Link copied. Paste it to your friends.");
-    $("#shText").onclick = () => copyText(shareSummary(), "Plan copied as text.");
+    $("#shText").onclick = () => copyText(text, "Copied as text.");
     const n = $("#shNative");
     if (n) n.onclick = async () => {
-      try { await navigator.share({ title: `London trip plan: ${planName()}`, text: short, url }); dlg.close(); }
+      try { await navigator.share({ title: subject, text: short, url }); dlg.close(); }
       catch (e) { if (e && e.name !== "AbortError") toast("Sharing didn't work here. Copy the link instead."); }
     };
   }
@@ -729,21 +737,31 @@
   window.addEventListener("afterprint", () => setTimeout(clearPrint, 500));
 
   // ── save dialog
-  function openSaveDialog() {
-    const dlg = $("#saveDialog");
-    const input = $("#tripName");
-    input.value = planName();
+  // a small "name it and save" dialog, shared by trip plans and stay searches
+  let onNamed = null;
+  function askName(title, defaultName, cb) {
+    const dlg = $("#saveDialog"), input = $("#tripName");
+    $("#saveTitle").textContent = title;
+    input.value = defaultName;
+    onNamed = cb;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     input.select();
   }
+  function openSaveDialog() {
+    askName("Save this plan", planName(), (typed) => {
+      const name = typed || autoName(S.answers);
+      const id = "t" + Date.now().toString(36);
+      const ok = setTrips([{ id, name, answers: { ...S.answers }, savedAt: Date.now() }, ...trips()]);
+      if (!ok) { toast("Couldn't save: this browser is blocking storage."); return; }
+      S.tripId = id; toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    });
+  }
   $("#saveForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const name = $("#tripName").value.trim() || autoName(S.answers);
-    const id = "t" + Date.now().toString(36);
-    const ok = setTrips([{ id, name, answers: { ...S.answers }, savedAt: Date.now() }, ...trips()]);
+    const name = $("#tripName").value.trim();
     $("#saveDialog").close();
-    if (!ok) { toast("Couldn't save: this browser is blocking storage."); return; }
-    S.tripId = id; toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    const cb = onNamed; onNamed = null;
+    if (cb) cb(name);
   });
   $("#saveCancel").onclick = () => $("#saveDialog").close();
 
@@ -751,28 +769,58 @@
   function renderSaved() {
     show("saved");
     const list = [...trips()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    const stays = window.LTGStays ? window.LTGStays.savedList() : [];
+    const total = list.length + stays.length;
+    const stayCard = (x) => `<li class="trip" data-id="${x.id}">
+      <button class="trip-open" data-sopen="${x.id}">
+        <span class="trip-name">${esc(x.name)}</span>
+        <span class="trip-meta">${esc(x.summary)}${x.savedAt ? ` · saved ${fmtDate(new Date(x.savedAt), { day: "numeric", month: "short" })}` : ""}</span>
+      </button>
+      <button class="icon-btn danger" data-sdel="${x.id}" aria-label="Delete ${esc(x.name)}" title="Delete">${icon("trash")}</button>
+    </li>`;
     flow.innerHTML = `
       <div class="flow-inner">
         <header class="page-head">
-          <p class="eyebrow">Saved trips</p>
-          <h1>${list.length ? `Your saved plans <span class="count">${list.length}</span>` : "No saved plans yet"}</h1>
-          <p class="muted">Kept in this browser on this device. Open a plan to see it on the map, share it or print it.</p>
+          <p class="eyebrow">Saved</p>
+          <h1>${total ? `Your saved plans and stays <span class="count">${total}</span>` : "Nothing saved yet"}</h1>
+          <p class="muted">Kept in this browser on this device. Open one to see it on the map or share it.</p>
         </header>
-        ${list.length ? `
-          <ul class="trip-list">${list.map((t) => tripCard(t, true)).join("")}</ul>
-          <div class="row-actions"><button class="btn" id="savedNew">${icon("plus")}Start a new plan</button></div>` : `
+        ${total ? `
+          <section class="saved-group" aria-labelledby="svTrips">
+            <h2 id="svTrips">${icon("map")}Trip plans <span class="muted small">${list.length}</span></h2>
+            ${list.length ? `<ul class="trip-list">${list.map((t) => tripCard(t, true)).join("")}</ul>` : `<p class="hint">No saved plans yet.</p>`}
+            <div class="row-actions"><button class="btn" id="savedNew">${icon("plus")}Start a new plan</button></div>
+          </section>
+          <section class="saved-group" aria-labelledby="svStays">
+            <h2 id="svStays">${icon("bed")}Stay searches <span class="muted small">${stays.length}</span></h2>
+            ${stays.length ? `<ul class="trip-list">${stays.map(stayCard).join("")}</ul>` : `<p class="hint">No saved stay searches yet.</p>`}
+            <div class="row-actions"><button class="btn" id="savedStay">${icon("bed")}Find a place to stay</button></div>
+          </section>` : `
           <section class="card empty-state">
             <span class="es-ic">${icon("bookmark")}</span>
-            <h2>Save a plan to find it here</h2>
-            <p class="muted">Build a plan, then tap <b>Save this plan</b>. Save a few with different answers to compare them side by side.</p>
-            <button class="btn primary lg" id="savedNew">${icon("plus")}Start a new plan</button>
+            <h2>Save plans and stays to find them here</h2>
+            <p class="muted">Build a plan and tap <b>Save this plan</b>, or find a place to stay and tap <b>Save this search</b>. Save a few with different answers to compare them.</p>
+            <div class="row-actions">
+              <button class="btn primary lg" id="savedNew">${icon("plus")}Start a new plan</button>
+              <button class="btn lg" id="savedStay">${icon("bed")}Find a place to stay</button>
+            </div>
           </section>`}
         ${kofiBox()}
       </div>`;
     $("#savedNew").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#savedStay").onclick = () => window.LTGStays && window.LTGStays.startNew();
     bindTripList(flow);
+    $$("[data-sopen]", flow).forEach((b) => b.onclick = () => window.LTGStays.openSaved(b.dataset.sopen));
+    $$("[data-sdel]", flow).forEach((b) => b.onclick = () => {
+      if (b.dataset.armed) { window.LTGStays.deleteSaved(b.dataset.sdel); toast("Stay search deleted"); updateSavedCount(); renderSaved(); return; }
+      b.dataset.armed = "1"; b.classList.add("armed"); b.innerHTML = "Delete?";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove("armed"); b.innerHTML = icon("trash"); } }, 3000);
+    });
   }
-  function updateSavedCount() { const n = trips().length; const c = $("#savedCount"); c.textContent = n; c.hidden = !n; }
+  function updateSavedCount() {
+    const n = trips().length + (window.LTGStays ? window.LTGStays.savedList().length : 0);
+    const c = $("#savedCount"); c.textContent = n; c.hidden = !n;
+  }
 
   // ── Day by day
   function renderPlan() {
@@ -1208,6 +1256,7 @@
   window.__ltg = { S, buildPlan, renderHome, openResults };
   // shared helpers for the separate Stays module (js/stays.js)
   window.LTG = { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer, renderHome,
+    askName, openShareDialog, renderSaved, updateSavedCount, SITE,
     stopLocate: () => { if (watchId !== null) stopLocate(); }, screen: () => S.screen };
   const shared = ARTIFACT ? null : readSharedLink();
   if (shared) {
