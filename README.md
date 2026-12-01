@@ -19,6 +19,7 @@ A second wizard (the **Stays** tab) finds good-value accommodation in **zones 1�
 
 - Asks about dates, guests, type of place (hotel, aparthotel, hostel private room, pub with rooms, Airbnb), budget per night (up to £100 / £150 / £200), area (zone 1, zones 1–2, zones 2–3, zones 1–6), a nearby airport or station, and must-haves (breakfast, kitchen, family rooms, step-free, close to a station).
 - Shows a ranked shortlist (10 at a time, at most 3 of one brand) with zone, nearest station and walk time, typical price range, features, and links to check live prices and the official site. Results are on their own map.
+- **Save and share searches**: save a stay search (it shows in the Saved tab next to trip plans) or share it by link, WhatsApp, email or as text. Share links carry only the answers (`#stay&ci=…&n=…&g=…`), and the shortlist is rebuilt when a friend opens it.
 - **Airbnb**: Airbnb has no public listings API, so the app suggests proven neighbourhoods and opens Airbnb with the dates, guests and price cap already set.
 - **The pool** (`data/stays.json`) holds only approved good-value brands from `tools/stay-brands.json`, with no luxury hotels and no unreliable budget chains. It's rebuilt from OpenStreetMap and TfL open data by `tools/update-stays.mjs`, which runs **monthly** in GitHub Actions (`.github/workflows/update-stays.yml`, 1st of each month, or "Run workflow" by hand). The commit to `main` makes Vercel redeploy.
 

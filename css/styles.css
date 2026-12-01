@@ -137,6 +137,10 @@ a { color: var(--accent); }
 .es-ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .es-ic .ic { width: 24px; height: 24px; }
 
+.saved-group { display: flex; flex-direction: column; gap: 10px; }
+.saved-group h2 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
+.saved-group h2 .ic { width: 20px; height: 20px; color: var(--accent); }
+
 /* wizard */
 .wizard { display: flex; flex-direction: column; gap: 16px; }
 .wiz-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0 0; }

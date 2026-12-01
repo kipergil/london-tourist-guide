@@ -807,6 +807,10 @@ a { color: var(--accent); }
 .es-ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .es-ic .ic { width: 24px; height: 24px; }
 
+.saved-group { display: flex; flex-direction: column; gap: 10px; }
+.saved-group h2 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
+.saved-group h2 .ic { width: 20px; height: 20px; color: var(--accent); }
+
 /* wizard */
 .wizard { display: flex; flex-direction: column; gap: 16px; }
 .wiz-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0 0; }
@@ -2211,7 +2215,7 @@ const Engine = (() => {
       </div>`;
     $("#startBtn").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
     $("#guideLink").onclick = renderGuide;
-    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.start();
+    $("#staysStart").onclick = () => window.LTGStays && window.LTGStays.startNew();
     const r = $("#resumeBtn");
     if (r) r.onclick = () => { S.tripId = null; openResults(); };
     bindTripList(flow);
@@ -2263,7 +2267,7 @@ const Engine = (() => {
       ["locate", "See where you are", `Tap the target button on the map and allow location when asked. A blue dot follows you, and the bar at the top shows how far you are from the nearest stop. Tap <b>Stop</b> to turn it off. Your location stays on your phone.`],
       ["bookmark", "Save, compare and share", `Tap <b>Save this plan</b> and give it a name. Start another plan from the <b>Plan</b> tab to try different answers, and open any saved plan from the <b>Saved</b> tab. Plans are kept in this browser on this device. Tap <b>Share</b> to send a plan to friends by link, WhatsApp or email: they see the same plan and map and can save their own copy. Tap <b>Print</b> for a paper copy with a checklist, sketch map and route QR code for each day.`],
       ["download", "Use it without internet", `Open the app once while online and it keeps working offline. Before you travel, open your plan and tap <b>Save map offline</b> so the map of your stops is stored too. To add it to your home screen: on iPhone tap Share, then <b>Add to Home Screen</b>; on Android open the browser menu and tap <b>Install app</b>.`],
-      ["bed", "Find a place to stay", `Tap the <b>Stays</b> tab (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices.`],
+      ["bed", "Find a place to stay", `Tap the <b>Stays</b> tab (or <b>Find a stay</b> on the home screen). Answer a few questions about dates, guests, budget and location, and get good-value hotels and aparthotels in zones 1–6 plus Airbnb neighbourhoods to search, each with links to check live prices. Tap <b>Save this search</b> to keep it in the <b>Saved</b> tab, or <b>Share</b> to send the same shortlist to friends.`],
       ["star", "Explore more", `<b>Explore</b> lists every place, best matches first, with filters by type. <b>Walks</b> has classic walking routes, and <b>Events</b> shows what's on during your dates.`],
     ];
     flow.innerHTML = `
@@ -2620,27 +2624,35 @@ const Engine = (() => {
   }
 
   function openShare() {
-    const url = shareUrl();
-    const short = `My London trip plan: ${planName()}. Have a look:`;
+    openShareDialog({
+      title: "Share this plan", url: shareUrl(), short: `My London trip plan: ${planName()}. Have a look:`,
+      subject: `London trip plan: ${planName()}`, text: shareSummary(),
+      note: "Friends see the same plan and map, and can save their own copy. Saved plans and your location are never included.",
+      linkLabel: "Link to this plan",
+    });
+  }
+  // the share dialog, used by trip plans and stay searches
+  function openShareDialog({ title, url, short, subject, text, note, linkLabel }) {
     const canNative = !!navigator.share && !ARTIFACT;
+    $("#shareTitle").textContent = title;
     $("#shareBody").innerHTML = `
-      <p class="muted small">Friends see the same plan and map, and can save their own copy. Saved plans and your location are never included.</p>
-      <label class="field"><span>Link to this plan</span><input id="shareLink" readonly value="${esc(url)}"></label>
+      <p class="muted small">${esc(note)}</p>
+      <label class="field"><span>${esc(linkLabel)}</span><input id="shareLink" readonly value="${esc(url)}"></label>
       <div class="share-grid">
         ${canNative ? `<button class="share-opt" id="shNative">${icon("share")}<span>Share…</span></button>` : ""}
         <button class="share-opt" id="shCopy">${icon("link")}<span>Copy link</span></button>
         <a class="share-opt" id="shWa" href="https://wa.me/?text=${encodeURIComponent(short + " " + url)}" target="_blank" rel="noopener">${icon("chat")}<span>WhatsApp</span></a>
-        <a class="share-opt" id="shMail" href="mailto:?subject=${encodeURIComponent("London trip plan: " + planName())}&body=${encodeURIComponent(shareSummary())}">${icon("mail")}<span>Email</span></a>
+        <a class="share-opt" id="shMail" href="mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}">${icon("mail")}<span>Email</span></a>
         <button class="share-opt" id="shText">${icon("copy")}<span>Copy as text</span></button>
       </div>`;
     const dlg = $("#shareDialog");
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     $("#shareLink").onclick = (e) => e.target.select();
     $("#shCopy").onclick = () => copyText(url, "Link copied. Paste it to your friends.");
-    $("#shText").onclick = () => copyText(shareSummary(), "Plan copied as text.");
+    $("#shText").onclick = () => copyText(text, "Copied as text.");
     const n = $("#shNative");
     if (n) n.onclick = async () => {
-      try { await navigator.share({ title: `London trip plan: ${planName()}`, text: short, url }); dlg.close(); }
+      try { await navigator.share({ title: subject, text: short, url }); dlg.close(); }
       catch (e) { if (e && e.name !== "AbortError") toast("Sharing didn't work here. Copy the link instead."); }
     };
   }
@@ -2765,21 +2777,31 @@ const Engine = (() => {
   window.addEventListener("afterprint", () => setTimeout(clearPrint, 500));
 
   // ── save dialog
-  function openSaveDialog() {
-    const dlg = $("#saveDialog");
-    const input = $("#tripName");
-    input.value = planName();
+  // a small "name it and save" dialog, shared by trip plans and stay searches
+  let onNamed = null;
+  function askName(title, defaultName, cb) {
+    const dlg = $("#saveDialog"), input = $("#tripName");
+    $("#saveTitle").textContent = title;
+    input.value = defaultName;
+    onNamed = cb;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     input.select();
   }
+  function openSaveDialog() {
+    askName("Save this plan", planName(), (typed) => {
+      const name = typed || autoName(S.answers);
+      const id = "t" + Date.now().toString(36);
+      const ok = setTrips([{ id, name, answers: { ...S.answers }, savedAt: Date.now() }, ...trips()]);
+      if (!ok) { toast("Couldn't save: this browser is blocking storage."); return; }
+      S.tripId = id; toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    });
+  }
   $("#saveForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const name = $("#tripName").value.trim() || autoName(S.answers);
-    const id = "t" + Date.now().toString(36);
-    const ok = setTrips([{ id, name, answers: { ...S.answers }, savedAt: Date.now() }, ...trips()]);
+    const name = $("#tripName").value.trim();
     $("#saveDialog").close();
-    if (!ok) { toast("Couldn't save: this browser is blocking storage."); return; }
-    S.tripId = id; toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    const cb = onNamed; onNamed = null;
+    if (cb) cb(name);
   });
   $("#saveCancel").onclick = () => $("#saveDialog").close();
 
@@ -2787,28 +2809,58 @@ const Engine = (() => {
   function renderSaved() {
     show("saved");
     const list = [...trips()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    const stays = window.LTGStays ? window.LTGStays.savedList() : [];
+    const total = list.length + stays.length;
+    const stayCard = (x) => `<li class="trip" data-id="${x.id}">
+      <button class="trip-open" data-sopen="${x.id}">
+        <span class="trip-name">${esc(x.name)}</span>
+        <span class="trip-meta">${esc(x.summary)}${x.savedAt ? ` · saved ${fmtDate(new Date(x.savedAt), { day: "numeric", month: "short" })}` : ""}</span>
+      </button>
+      <button class="icon-btn danger" data-sdel="${x.id}" aria-label="Delete ${esc(x.name)}" title="Delete">${icon("trash")}</button>
+    </li>`;
     flow.innerHTML = `
       <div class="flow-inner">
         <header class="page-head">
-          <p class="eyebrow">Saved trips</p>
-          <h1>${list.length ? `Your saved plans <span class="count">${list.length}</span>` : "No saved plans yet"}</h1>
-          <p class="muted">Kept in this browser on this device. Open a plan to see it on the map, share it or print it.</p>
+          <p class="eyebrow">Saved</p>
+          <h1>${total ? `Your saved plans and stays <span class="count">${total}</span>` : "Nothing saved yet"}</h1>
+          <p class="muted">Kept in this browser on this device. Open one to see it on the map or share it.</p>
         </header>
-        ${list.length ? `
-          <ul class="trip-list">${list.map((t) => tripCard(t, true)).join("")}</ul>
-          <div class="row-actions"><button class="btn" id="savedNew">${icon("plus")}Start a new plan</button></div>` : `
+        ${total ? `
+          <section class="saved-group" aria-labelledby="svTrips">
+            <h2 id="svTrips">${icon("map")}Trip plans <span class="muted small">${list.length}</span></h2>
+            ${list.length ? `<ul class="trip-list">${list.map((t) => tripCard(t, true)).join("")}</ul>` : `<p class="hint">No saved plans yet.</p>`}
+            <div class="row-actions"><button class="btn" id="savedNew">${icon("plus")}Start a new plan</button></div>
+          </section>
+          <section class="saved-group" aria-labelledby="svStays">
+            <h2 id="svStays">${icon("bed")}Stay searches <span class="muted small">${stays.length}</span></h2>
+            ${stays.length ? `<ul class="trip-list">${stays.map(stayCard).join("")}</ul>` : `<p class="hint">No saved stay searches yet.</p>`}
+            <div class="row-actions"><button class="btn" id="savedStay">${icon("bed")}Find a place to stay</button></div>
+          </section>` : `
           <section class="card empty-state">
             <span class="es-ic">${icon("bookmark")}</span>
-            <h2>Save a plan to find it here</h2>
-            <p class="muted">Build a plan, then tap <b>Save this plan</b>. Save a few with different answers to compare them side by side.</p>
-            <button class="btn primary lg" id="savedNew">${icon("plus")}Start a new plan</button>
+            <h2>Save plans and stays to find them here</h2>
+            <p class="muted">Build a plan and tap <b>Save this plan</b>, or find a place to stay and tap <b>Save this search</b>. Save a few with different answers to compare them.</p>
+            <div class="row-actions">
+              <button class="btn primary lg" id="savedNew">${icon("plus")}Start a new plan</button>
+              <button class="btn lg" id="savedStay">${icon("bed")}Find a place to stay</button>
+            </div>
           </section>`}
         ${kofiBox()}
       </div>`;
     $("#savedNew").onclick = () => { S.answers = { ...DEFAULTS }; S.tripId = null; S.step = 0; renderWizard(); };
+    $("#savedStay").onclick = () => window.LTGStays && window.LTGStays.startNew();
     bindTripList(flow);
+    $$("[data-sopen]", flow).forEach((b) => b.onclick = () => window.LTGStays.openSaved(b.dataset.sopen));
+    $$("[data-sdel]", flow).forEach((b) => b.onclick = () => {
+      if (b.dataset.armed) { window.LTGStays.deleteSaved(b.dataset.sdel); toast("Stay search deleted"); updateSavedCount(); renderSaved(); return; }
+      b.dataset.armed = "1"; b.classList.add("armed"); b.innerHTML = "Delete?";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove("armed"); b.innerHTML = icon("trash"); } }, 3000);
+    });
   }
-  function updateSavedCount() { const n = trips().length; const c = $("#savedCount"); c.textContent = n; c.hidden = !n; }
+  function updateSavedCount() {
+    const n = trips().length + (window.LTGStays ? window.LTGStays.savedList().length : 0);
+    const c = $("#savedCount"); c.textContent = n; c.hidden = !n;
+  }
 
   // ── Day by day
   function renderPlan() {
@@ -3244,6 +3296,7 @@ const Engine = (() => {
   window.__ltg = { S, buildPlan, renderHome, openResults };
   // shared helpers for the separate Stays module (js/stays.js)
   window.LTG = { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer, renderHome,
+    askName, openShareDialog, renderSaved, updateSavedCount, SITE,
     stopLocate: () => { if (watchId !== null) stopLocate(); }, screen: () => S.screen };
   const shared = ARTIFACT ? null : readSharedLink();
   if (shared) {
@@ -3310,8 +3363,10 @@ const STAY_HUBS = {
  * monthly-refreshed pool (data/stays.json) and suggests Airbnb neighbourhoods. */
 (() => {
   "use strict";
-  const { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer } = window.LTG;
+  const { ARTIFACT, $, $$, esc, icon, toast, show, store, fmtDate, plural, parseDate, todayISO, km, isMobile, showLoader, kofiBox, addBaseLayer,
+    askName, openShareDialog, updateSavedCount, SITE } = window.LTG;
   const KEY = "ltg-stays-v1";
+  const SAVED_KEY = "ltg-stays-saved-v1";
   const CENTRE = { lat: 51.5074, lng: -0.1278 };
   const TYPE_LABEL = { hotel: "Hotel", aparthotel: "Aparthotel", hostel: "Hostel (private rooms)", inn: "Pub with rooms" };
   const TYPE_COLOR = { hotel: "#14284b", aparthotel: "#0f766e", hostel: "#d07a00", inn: "#7445b8" };
@@ -3337,7 +3392,8 @@ const STAY_HUBS = {
   const DEFAULTS = { checkin: todayISO(), nights: 4, guests: "couple", type: "any", budget: 150, area: "inner", hub: "none", needs: [] };
   const NEED_LABEL = { breakfast: "breakfast included", kitchen: "a kitchen", family: "family rooms", access: "step-free access", near: "under 5 min to a station" };
 
-  const SS = { step: 0, answers: { ...DEFAULTS, ...store.get(KEY, {}) }, data: null, tab: "stays", sort: "best", showAll: false, view: "list", relaxed: [] };
+  const SS = { step: 0, answers: { ...DEFAULTS, ...store.get(KEY, {}) }, data: null, tab: "stays", sort: "best", showAll: false, view: "list", relaxed: [],
+    savedId: null, shared: false, sharedName: "" };
   if (!SS.answers.checkin || SS.answers.checkin < todayISO()) SS.answers.checkin = todayISO();
   const flow = $("#flow"), pane = $("#staysPane");
 
@@ -3457,6 +3513,81 @@ const STAY_HUBS = {
       .sort((p, q) => q.score - p.score);
   }
 
+  // ═════════════ SAVED SEARCHES & SHARING ═════════════
+  const savedAll = () => store.get(SAVED_KEY, []);
+  const setSavedAll = (v) => store.set(SAVED_KEY, v);
+  const currentSaved = () => savedAll().find((x) => x.id === SS.savedId) || null;
+  const autoName = (a) => `Stay from ${fmtDate(parseDate(a.checkin), { day: "numeric", month: "short" })} · ${plural(Number(a.nights), "night")}`;
+  const stayName = () => { const c = currentSaved(); return c ? c.name : SS.shared && SS.sharedName ? SS.sharedName : autoName(SS.answers); };
+  const summary = (a) => {
+    const [zMin, zMax] = zoneRange(a.area);
+    return `${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { day: "numeric", month: "short" })} · ${answerText("guests", a)} · up to £${a.budget} · zone${zMin === zMax ? ` ${zMin}` : `s ${zMin}–${zMax}`}`;
+  };
+  function savedList() {
+    return savedAll().sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0)).map((x) => ({ id: x.id, name: x.name, savedAt: x.savedAt, summary: summary({ ...DEFAULTS, ...x.answers }) }));
+  }
+  function deleteSaved(id) { setSavedAll(savedAll().filter((x) => x.id !== id)); if (SS.savedId === id) SS.savedId = null; }
+  async function openSaved(id) {
+    const x = savedAll().find((y) => y.id === id);
+    if (!x) return;
+    try { await loadData(); } catch (e) { toast("Couldn't load the list of places. Check your connection and try again."); return; }
+    SS.answers = { ...DEFAULTS, ...x.answers }; SS.savedId = id;
+    openResults();
+  }
+  function saveSearch() {
+    const c = currentSaved();
+    if (c) {
+      setSavedAll(savedAll().map((x) => x.id === c.id ? { ...x, answers: { ...SS.answers }, savedAt: Date.now() } : x));
+      toast("Changes saved"); renderPane(); updateSavedCount(); return;
+    }
+    askName("Save this stay search", stayName(), (typed) => {
+      const name = typed || autoName(SS.answers);
+      const id = "s" + Date.now().toString(36);
+      if (!setSavedAll([{ id, name, answers: { ...SS.answers }, savedAt: Date.now() }, ...savedAll()])) { toast("Couldn't save: this browser is blocking storage."); return; }
+      SS.savedId = id; SS.shared = false;
+      toast(`Saved "${name}"`); renderPane(); updateSavedCount();
+    });
+  }
+
+  // a share link carries only the answers; the shortlist is rebuilt from them
+  const SHARE_KEYS = { checkin: "ci", nights: "n", guests: "g", type: "ty", budget: "b", area: "a", hub: "h", needs: "nd" };
+  function shareUrl() {
+    const a = SS.answers, q = new URLSearchParams();
+    Object.entries(SHARE_KEYS).forEach(([k, sh]) => q.set(sh, k === "needs" ? a.needs.join(",") : String(a[k])));
+    const name = stayName();
+    if (name !== autoName(a)) q.set("nm", name.slice(0, 60));
+    const base = ARTIFACT || !location.protocol.startsWith("http") ? SITE : location.origin + location.pathname;
+    return `${base}#stay&${q.toString()}`;
+  }
+  function readSharedLink() {
+    if (!location.hash.startsWith("#stay&")) return null;
+    const q = new URLSearchParams(location.hash.slice(6));
+    const a = { ...DEFAULTS };
+    const ok = (key, v) => QUESTIONS.find((x) => x.key === key).options.some((o) => String(o.v) === v);
+    const ci = q.get("ci");
+    if (ci && /^\d{4}-\d{2}-\d{2}$/.test(ci) && !isNaN(parseDate(ci))) a.checkin = ci < todayISO() ? todayISO() : ci;
+    const n = Number(q.get("n")); if (n >= 1 && n <= 30) a.nights = Math.round(n);
+    ["guests", "type", "area", "hub"].forEach((k) => { const v = q.get(SHARE_KEYS[k]); if (v && ok(k, v)) a[k] = v; });
+    const b = Number(q.get("b")); if ([100, 150, 200].includes(b)) a.budget = b;
+    const allowed = QUESTIONS.find((x) => x.key === "needs").options.map((o) => o.v);
+    a.needs = (q.get("nd") || "").split(",").filter((x) => allowed.includes(x));
+    return { answers: a, name: (q.get("nm") || "").trim().slice(0, 60) };
+  }
+  function shareText() {
+    const a = SS.answers;
+    const top = sorted(SS.list).slice(0, 5).map((x, i) => `${i + 1}. ${x.s.name} – zone ${x.s.zone}, ${x.s.walk} min walk to ${x.s.station}, typically ${priceText(x.b)} a night`);
+    const areas = SS.areas.slice(0, 3).map((x) => x.name).join(", ");
+    return [`${stayName()} (${summary(a)})`, "", top.length ? "Top picks:" : "No hotels matched; try the Airbnb areas.", ...top, "", `Airbnb areas to search: ${areas}`, "", `See them all on the map: ${shareUrl()}`].join("\n");
+  }
+  function openShare() {
+    openShareDialog({
+      title: "Share this stay search", url: shareUrl(), short: `Places to stay in London: ${stayName()}. Have a look:`,
+      subject: `London places to stay: ${stayName()}`, text: shareText(),
+      note: "Friends see the same shortlist and Airbnb areas for these dates, and can save their own copy. Your saved searches are never included.",
+      linkLabel: "Link to this search",
+    });
+  }
+
   // ═════════════ WIZARD ═════════════
   function start() {
     SS.step = 0;
@@ -3564,10 +3695,13 @@ const STAY_HUBS = {
     const p = party(a.guests);
     pane.innerHTML = `
       <header class="trip-head">
-        <p class="eyebrow">${icon("bed")} Places to stay</p>
-        <h1 class="trip-title">${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}</h1>
+        <p class="eyebrow">${icon("bed")} ${currentSaved() ? "Saved stay search" : SS.shared ? "Shared with you" : "Places to stay"}</p>
+        <h1 class="trip-title">${esc(currentSaved() || (SS.shared && SS.sharedName) ? stayName() : `${plural(Number(a.nights), "night")} from ${fmtDate(parseDate(a.checkin), { weekday: "short", day: "numeric", month: "short" })}`)}</h1>
         <p class="trip-meta">${plural(p.adults, "adult")}${p.kids ? ` + ${p.kids === 1 ? "1 child" : `${p.kids} children`}` : ""} · up to £${a.budget} a night · zone${zMin === zMax ? ` ${zMin}` : `s ${zMin}–${zMax}`}${a.hub !== "none" ? ` · near ${esc(STAY_HUBS[a.hub].label)}` : ""}</p>
         <div class="row-actions">
+          ${(() => { const c = currentSaved(); const same = c && JSON.stringify(c.answers) === JSON.stringify(a);
+            return `<button class="btn ${same ? "" : "primary"}" id="sSave" ${same ? "disabled" : ""}>${icon(same ? "check" : "bookmark")}${same ? "Saved" : c ? "Save changes" : "Save this search"}</button>`; })()}
+          <button class="btn" id="sShare">${icon("share")}Share</button>
           <button class="btn" id="sEdit">${icon("edit")}Change answers</button>
           <button class="btn" id="sNew">${icon("plus")}New search</button>
         </div>
@@ -3579,8 +3713,10 @@ const STAY_HUBS = {
       <div id="sBody" class="tab-body"></div>
       <p class="disclaimer">Pool of ${d.stays.length} well-known, good-value places in zones 1–6, refreshed monthly (last update ${fmtDate(parseDate(d.updated), { day: "numeric", month: "long", year: "numeric" })}). Prices are typical ranges, not quotes: always check the live price. ${esc(d.attribution)}</p>
       ${kofiBox()}`;
+    $("#sSave").onclick = saveSearch;
+    $("#sShare").onclick = openShare;
     $("#sEdit").onclick = () => { SS.step = QUESTIONS.length; renderWizard(); };
-    $("#sNew").onclick = () => { SS.answers = { ...DEFAULTS, checkin: todayISO() }; start(); };
+    $("#sNew").onclick = startNew;
     $$("[data-stab]", pane).forEach((b) => b.onclick = () => { SS.tab = b.dataset.stab; renderPane(); });
     ({ stays: renderStays, airbnb: renderAreas, tips: renderTips })[SS.tab]();
   }
@@ -3711,12 +3847,26 @@ const STAY_HUBS = {
   $$("#staysSwitch button").forEach((b) => b.onclick = () => setView(b.dataset.view));
 
   // the Stays tab reopens the last results, or starts the wizard
+  function startNew() { SS.answers = { ...DEFAULTS, checkin: todayISO() }; SS.savedId = null; SS.shared = false; start(); }
+
   function resume() {
     if (SS.list && SS.data) { show("stays"); initMap(); setView("list"); renderPane(); }
     else start();
   }
 
-  window.LTGStays = { start, resume, match, SS };
+  window.LTGStays = { start, startNew, resume, match, SS, savedList, openSaved, deleteSaved };
+  updateSavedCount();
+
+  // open a shared stay link (#stay&…)
+  const shared = ARTIFACT ? null : readSharedLink();
+  if (shared) {
+    history.replaceState(null, "", location.pathname + location.search);
+    loadData().then(() => {
+      SS.answers = shared.answers; SS.savedId = null; SS.shared = true; SS.sharedName = shared.name;
+      openResults();
+      toast("A friend shared these places to stay with you. Save the search to keep it.");
+    }).catch(() => toast("Couldn't load the list of places. Check your connection and try again."));
+  }
 })();
 
 </script>
